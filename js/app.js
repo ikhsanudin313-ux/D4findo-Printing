@@ -1260,13 +1260,12 @@ function bukaBarang(id) {
   $('bgKatList').innerHTML = Array.from(new Set(S.stok.barang.map((x) => x.Kategori).filter(Boolean))).map((k) => '<option>' + esc(k) + '</option>').join('');
   $('bgStokBox').hidden = !!b; $('bgStok').value = '0'; $('bgMin').value = b ? b.Stok_Min : 0; $('bgBeli').value = b ? b.Harga_Beli : '';
   const lj = b ? S.layanan.find((x) => x.ID_Layanan === 'JUAL-' + b.ID_Barang && x.Status_Aktif === 'Aktif') : null;
-  $('bgJual').classList.toggle('on', !!lj); $('bgJualBox').hidden = !lj; $('bgJualHarga').value = lj ? ribu(lj.Harga) : '';
+  $('bgJualHarga').value = lj ? ribu(lj.Harga) : '';
   $('bgAktif').classList.toggle('on', b ? b.Status_Aktif === 'Aktif' : true); $('bgErr').textContent = ''; buka('mBarang');
 }
 async function simpanBarang() {
   const dec = (v) => num(String(v).replace(',', '.'));
-  const o = { ID_Barang: $('bgId').value, Nama_Barang: $('bgNama').value.trim(), Kategori: $('bgKat').value.trim(), Satuan: $('bgSat').value.trim(), Stok: dec($('bgStok').value), Stok_Min: dec($('bgMin').value), Harga_Beli: dec($('bgBeli').value), Status_Aktif: $('bgAktif').classList.contains('on') ? 'Aktif' : 'Nonaktif', Jual: $('bgJual').classList.contains('on'), Harga_Jual: num(String($('bgJualHarga').value).replace(/\D/g, '')) };
-  if (o.Jual && !(o.Harga_Jual > 0)) { $('bgErr').textContent = 'Isi harga jual agar barang tampil di kasir.'; return; }
+  const o = { ID_Barang: $('bgId').value, Nama_Barang: $('bgNama').value.trim(), Kategori: $('bgKat').value.trim(), Satuan: $('bgSat').value.trim(), Stok: dec($('bgStok').value), Stok_Min: dec($('bgMin').value), Harga_Beli: dec($('bgBeli').value), Status_Aktif: $('bgAktif').classList.contains('on') ? 'Aktif' : 'Nonaktif', Harga_Jual: num(String($('bgJualHarga').value).replace(/\D/g, '')) }; o.Jual = o.Harga_Jual > 0;
   if (!o.Nama_Barang) { $('bgErr').textContent = 'Nama barang wajib diisi.'; return; }
   if ($('bgBeli').value === '' || !(o.Harga_Beli >= 0)) { $('bgErr').textContent = 'Harga beli per satuan wajib diisi (boleh 0).'; return; }
   const btn = $('bgOk'); setBtn(btn, true, 'Menyimpan…');
@@ -1329,7 +1328,7 @@ async function simpanResep() {
 }
 function ikatStok() {
   $('sTambah').addEventListener('click', () => bukaBarang(''));
-  $('bgOk').addEventListener('click', simpanBarang); $('bgAktifRow').addEventListener('click', () => $('bgAktif').classList.toggle('on')); $('bgJualRow').addEventListener('click', () => { const on = $('bgJual').classList.toggle('on'); $('bgJualBox').hidden = !on; if (on) $('bgJualHarga').focus(); }); pasangUang($('bgJualHarga'));
+  $('bgOk').addEventListener('click', simpanBarang); $('bgAktifRow').addEventListener('click', () => $('bgAktif').classList.toggle('on')); pasangUang($('bgJualHarga'));
   $('siOk').addEventListener('click', simpanStokIn); pasangUang($('siTotal'));
   $('sTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { S.sTab = b.dataset.tab; renderView('stok'); } });
   $('sCari').addEventListener('input', debounce(() => renderView('stok'), 120)); $('sFilter').addEventListener('change', () => renderView('stok'));

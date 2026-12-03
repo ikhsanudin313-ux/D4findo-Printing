@@ -37,6 +37,6 @@ URL `/exec` bukan rahasia. Semua data dilindungi login PIN dan pemeriksaan peran
 ## F. Fitur baru: barang dagangan, stok otomatis, laba rugi harian
 **Wajib (sekali):** ganti isi `Kode.gs` di Apps Script dengan versi terbaru → **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy** (URL tidak berubah). Lalu update frontend seperti bagian E.
 
-1. **Jual pena/buku/ATK:** menu *Stok & Modal* → *Tambah Barang* → isi nama, stok awal, harga beli → nyalakan **"Jual langsung di kasir"** dan isi harga jual. Barang muncul di Kasir (kategori "Barang & ATK"); setiap terjual stok berkurang otomatis dan labanya tercatat.
+1. **Jual pena/buku/ATK:** menu *Stok & Modal* → *Tambah Barang* → isi nama, stok awal, harga beli → isi kolom **"Harga jual per satuan"**. Barang muncul di Kasir (kategori "Barang & ATK"); setiap terjual stok berkurang otomatis dan labanya tercatat.
 2. **Fotokopi mengurangi kertas:** otomatis jika layanan fotokopi punya "resep" bahan kertas (menu *Stok & Modal → tab Modal & Margin → Atur modal*; mis. 1 lembar fotokopi = 1 lembar Kertas HVS). Layanan yang belum terhubung ke stok diberi tanda kuning **"Belum terhubung ke stok"** dan dihitung di kartu ringkasan.
 3. **Laba rugi harian tercatat:** menu *Laporan* → kotak "Pencatatan laba rugi harian" → **Aktifkan otomatis** (pertama kali Google akan meminta izin pemicu waktu; setujui). Setiap jam, rekap hari ini & kemarin ditulis ke sheet **Laporan_Harian** (omzet, modal, laba kotor, biaya, laba bersih). Tombol *Catat rentang tanggal ini* mengisi riwayat hari-hari sebelumnya.
