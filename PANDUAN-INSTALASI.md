@@ -27,3 +27,9 @@ Data Anda (Spreadsheet & Drive) **tidak berubah**. Yang diganti: cara aplikasi d
 
 ## Catatan keamanan
 URL `/exec` bukan rahasia. Semua data dilindungi login PIN dan pemeriksaan peran di server; frontend tidak menyimpan kunci apa pun.
+
+## E. Pembaruan frontend (cara cepat)
+1. Ekstrak `d4findo-frontend-update.zip` **ke dalam folder repo yang sama** (pilih *Replace/Timpa semua*). Paket ini sengaja **tanpa** `js/config.js`, jadi URL Web App Anda tidak tertimpa.
+2. Buka PowerShell di folder itu, lalu jalankan:
+   `git add .` → `git commit -m "update"` → `git push`
+3. Tunggu 1–2 menit, buka situs, tekan Ctrl+Shift+R. Di HP: tutup aplikasi lalu buka lagi (jika belum berubah, buka sekali di browser).

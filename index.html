@@ -322,7 +322,7 @@
             <label class="searchbar"><svg class="ic"><use href="#i-search"/></svg><input id="sCari" placeholder="Cari nama barang…" autocomplete="off"></label>
             <select id="sFilter" class="select" aria-label="Filter stok"><option value="">Semua barang</option><option value="tipis">Menipis / habis</option><option value="Nonaktif">Nonaktif</option></select>
           </div>
-          <div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Barang</th><th>Kategori</th><th class="r">Stok</th><th class="r">Batas min.</th><th class="r">Harga beli / satuan</th><th class="r">Nilai stok</th><th></th></tr></thead><tbody id="sBody"></tbody></table></div><div id="sEmpty"></div></div>
+          <div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Barang</th><th>Kategori</th><th class="r">Sisa stok</th><th class="r">Batas min.</th><th class="r">Harga beli / satuan</th><th class="r">Nilai stok</th><th></th></tr></thead><tbody id="sBody"></tbody></table></div><div id="sEmpty"></div></div>
           <p class="small muted" style="margin-top:10px">Harga beli dihitung rata-rata bergerak setiap restok. Pembelian bahan yang sudah dilacak di sini tidak perlu dicatat lagi di menu Pengeluaran (kategori Kertas dan Tinta/Toner tidak dihitung dua kali dalam laba bersih).</p>
         </div>
         <div id="sPanelModal" hidden>
@@ -372,30 +372,28 @@
             <div class="field"><label for="pfTerang">Kecerahan</label><input type="range" id="pfTerang" min="70" max="140" value="100"></div>
             <div class="field"><label for="pfKontras">Kontras</label><input type="range" id="pfKontras" min="70" max="150" value="100"></div>
             <div class="field"><label for="pfTajam">Ketajaman</label><input type="range" id="pfTajam" min="0" max="100" value="55"></div>
-            <div class="pf-step"><span class="n">5</span><b>Ganti pakaian</b></div>
-            <div class="pf-chips" id="pfBusana"><button type="button" data-b="asli" class="on">Asli</button><button type="button" data-b="jas-hitam">Jas hitam</button><button type="button" data-b="jas-navy">Jas navy</button><button type="button" data-b="jas-abu">Jas abu</button><button type="button" data-b="kemeja-putih">Kemeja putih</button><button type="button" data-b="kemeja-biru">Kemeja biru</button><button type="button" data-b="sd">Seragam SD</button><button type="button" data-b="smp">Seragam SMP</button><button type="button" data-b="sma">Seragam SMA</button></div>
-            <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn btn-outline btn-sm" id="pfTplUnggah">Unggah template pakaian asli (PNG)</button><span class="small muted">Jas/seragam sungguhan berlatar transparan — tersimpan di perangkat ini</span></div><input type="file" id="pfTplFile" accept="image/*" multiple hidden><div class="pf-chips" id="pfTplList"></div>
-            <div class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><label class="pf-custom"><input type="color" id="pfWarnaBusana" value="#1b1b1f"><span>Warna pakaian</span></label><label class="pf-custom"><input type="color" id="pfWarnaDasi" value="#B71C1C"><span>Warna dasi</span></label></div>
-            <button type="button" class="sw-row" id="pfDasiRow"><span class="switch on" id="pfDasi"></span><span>Pakai dasi</span></button>
-            <div class="field"><label for="pfBusDy">Naik / turunkan pakaian</label><input type="range" id="pfBusDy" min="-25" max="25" value="0"></div>
-            <div class="field"><label for="pfBusS">Lebar pakaian</label><input type="range" id="pfBusS" min="60" max="150" value="100"></div>
-            <div class="small muted">Pakaian digambar otomatis menutupi baju asli. Jika kurang pas, atur naik/turun dan lebar.</div>
-            <div class="pf-step"><span class="n">6</span><b>Percantik foto</b></div>
+            <div class="pf-step"><span class="n">5</span><b>Percantik foto</b></div>
             <div class="pf-chips" id="pfPreset"><button type="button" data-p="asli" class="on">Asli</button><button type="button" data-p="natural">Natural</button><button type="button" data-p="cantik">Cantik</button><button type="button" data-p="glamor">Glamor</button><button type="button" data-p="hangat">Hangat</button><button type="button" data-p="sejuk">Sejuk</button><button type="button" data-p="bw">Hitam putih</button></div>
             <div class="field"><label for="pfHalus">Haluskan kulit</label><input type="range" id="pfHalus" min="0" max="100" value="0"></div>
             <div class="field"><label for="pfCerah">Cerahkan wajah</label><input type="range" id="pfCerah" min="0" max="100" value="0"></div>
             <div class="field"><label for="pfSat">Warna (saturasi)</label><input type="range" id="pfSat" min="60" max="140" value="100"></div>
             <div class="field"><label for="pfHangat">Suhu warna (sejuk ↔ hangat)</label><input type="range" id="pfHangat" min="-50" max="50" value="0"></div>
             <button type="button" class="btn btn-outline btn-sm" id="pfBanding">Tahan untuk lihat foto asli</button>
-            <div class="pf-step"><span class="n">7</span><b>Kertas &amp; jumlah</b></div>
+            <div class="pf-step"><span class="n">6</span><b>Kertas &amp; jumlah</b></div>
             <div class="form-grid">
               <div class="field"><label for="pfDpi">Kualitas hasil</label><select id="pfDpi" class="select"><option value="300">300 dpi — standar cetak (Full HD+)</option><option value="450">450 dpi — tajam</option><option value="600">600 dpi — ultra tajam</option></select></div>
               <div class="field"><label for="pfKertas">Kertas</label><select id="pfKertas" class="select"><option value="2R">2R (6,35 × 8,89 cm)</option><option value="3R">3R (8,89 × 12,7 cm)</option><option value="4R" selected>4R (10,2 × 15,2 cm)</option><option value="5R">5R (12,7 × 17,8 cm)</option><option value="6R">6R (15,2 × 20,3 cm)</option><option value="8R">8R (20,3 × 25,4 cm)</option><option value="S8R">S8R (20,3 × 30,5 cm)</option><option value="10R">10R (25,4 × 30,5 cm)</option><option value="A4">A4 (21 × 29,7 cm)</option></select></div>
+            </div>
+            <div class="form-grid">
+              <div class="field"><label for="pfMargin">Jarak foto dari tepi kertas</label><select id="pfMargin" class="select"><option value="0">0 mm — tepat di pinggir atas &amp; kiri</option><option value="1.5">1,5 mm — rapat</option><option value="2" selected>2 mm — tipis</option><option value="4">4 mm — normal</option></select></div>
+              <div class="field"><label for="pfFormat">Format unduhan satuan</label><select id="pfFormat" class="select"><option value="png" selected>PNG (kualitas terbaik)</option><option value="jpg">JPG (ukuran file kecil)</option></select></div>
             </div>
             <button type="button" class="sw-row" id="pfGarisRow"><span class="switch on" id="pfGaris"></span><span>Tampilkan garis potong</span></button>
             <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">
               <button class="btn btn-primary" id="pfCetak" disabled><svg class="ic"><use href="#i-printer"/></svg><span>Cetak lembar</span></button>
               <button class="btn btn-outline" id="pfUnduh" disabled><svg class="ic"><use href="#i-download"/></svg><span>Unduh PNG</span></button>
+              <button class="btn btn-outline" id="pfUnduh1" disabled><svg class="ic"><use href="#i-download"/></svg><span>Unduh foto ini (satuan HD)</span></button>
+              <button class="btn btn-outline" id="pfUnduhSemua" disabled><svg class="ic"><use href="#i-download"/></svg><span>Unduh semua satuan</span></button>
               <button class="btn btn-ghost" id="pfKasir" disabled><svg class="ic"><use href="#i-receipt"/></svg><span>Tambah ke Kasir</span></button>
             </div>
           </div>
@@ -579,12 +577,12 @@
 </div></div>
 
 <div class="ov" id="mStokIn"><div class="modal" role="dialog" aria-modal="true" style="max-width:460px">
-  <div class="modal-h"><h2 id="siJudul">Restok</h2><span class="sp"></span><button class="x-btn" data-close="mStokIn" aria-label="Tutup"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="modal-h"><h2 id="siJudul">Tambah Stok</h2><span class="sp"></span><button class="x-btn" data-close="mStokIn" aria-label="Tutup"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="modal-b">
     <input type="hidden" id="siId"><input type="hidden" id="siJenis">
     <div class="small muted" id="siInfo" style="margin-bottom:10px"></div>
     <div class="form-grid">
-      <div class="field full"><label for="siQty" id="siQtyLbl">Jumlah masuk</label><input id="siQty" class="input" type="number" min="0" step="any" inputmode="decimal"></div>
+      <div class="field full"><label for="siQty" id="siQtyLbl">Jumlah masuk</label><input id="siQty" class="input" type="number" min="0" step="any" inputmode="decimal"><div class="pf-chips" id="siCepat" style="margin-top:8px"><button type="button" data-q="1">+1</button><button type="button" data-q="5">+5</button><button type="button" data-q="10">+10</button><button type="button" data-q="50">+50</button><button type="button" data-q="100">+100</button><button type="button" data-q="500">+500</button></div><div class="small" id="siSisa" style="margin-top:8px"></div></div>
       <div class="field full" id="siBeliBox"><label for="siTotal">Total harga beli (opsional)</label><div class="ig"><span class="pre">Rp</span><input id="siTotal" class="input" inputmode="numeric" placeholder="mis. 40.000"></div><small class="muted" id="siHarga">Isi agar harga beli per satuan diperbarui (rata-rata bergerak).</small></div>
       <div class="field full"><label for="siCat">Catatan</label><input id="siCat" class="input" maxlength="120" placeholder="mis. Beli di toko ABC"></div>
     </div>

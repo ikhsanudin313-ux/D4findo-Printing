@@ -1207,7 +1207,7 @@ RENDER.stok = function () {
       '<td data-l="Kategori">' + bd(b.Kategori || '—', 'indigo') + '</td>' +
       '<td class="r" data-l="Stok"><div class="stok-bar ' + st + '"><div class="trk"><i style="width:' + pct + '%"></i></div><b class="' + (st === 'out' ? 'money-neg' : '') + '">' + fmtQty(b.Stok) + '</b> <span class="muted small">' + esc(b.Satuan) + '</span></div></td>' +
       '<td class="r" data-l="Batas min.">' + fmtQty(b.Stok_Min) + '</td><td class="r" data-l="Harga beli">' + rpd(b.Harga_Beli) + '</td><td class="r" data-l="Nilai stok"><b>' + rp(Math.max(0, b.Stok) * b.Harga_Beli) + '</b></td>' +
-      '<td class="acts-td" data-l=""><div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-act="stok-in" data-id="' + esc(b.ID_Barang) + '">' + ic('plus', 'sm') + '<span>Restok</span></button><button class="btn btn-outline btn-sm" data-act="stok-opname" data-id="' + esc(b.ID_Barang) + '"><span>Hitung ulang</span></button><button class="btn btn-outline btn-sm btn-icon" data-act="edit-brg" data-id="' + esc(b.ID_Barang) + '" aria-label="Ubah barang">' + ic('edit', 'sm') + '</button><button class="btn btn-outline btn-sm btn-icon btn-hapus" data-act="hapus-brg" data-id="' + esc(b.ID_Barang) + '" aria-label="Hapus barang" title="Hapus">' + ic('trash', 'sm') + '</button></div></td></tr>';
+      '<td class="acts-td" data-l=""><div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-act="stok-in" data-id="' + esc(b.ID_Barang) + '">' + ic('plus', 'sm') + '<span>Tambah stok</span></button><button class="btn btn-outline btn-sm" data-act="stok-opname" data-id="' + esc(b.ID_Barang) + '"><span>Hitung ulang</span></button><button class="btn btn-outline btn-sm btn-icon" data-act="edit-brg" data-id="' + esc(b.ID_Barang) + '" aria-label="Ubah barang">' + ic('edit', 'sm') + '</button><button class="btn btn-outline btn-sm btn-icon btn-hapus" data-act="hapus-brg" data-id="' + esc(b.ID_Barang) + '" aria-label="Hapus barang" title="Hapus">' + ic('trash', 'sm') + '</button></div></td></tr>';
   }).join('');
   $('sEmpty').innerHTML = daftar.length ? '' : kosong('box', B.length ? 'Barang tidak ditemukan' : 'Belum ada barang', B.length ? 'Ubah kata kunci atau filter.' : 'Klik Tambah Barang untuk mencatat kertas, tinta, plastik laminating, dll.');
   // Modal & margin
@@ -1252,10 +1252,15 @@ async function simpanBarang() {
 function bukaStokIn(id, jenis) {
   const b = S.stok.barang.find((x) => x.ID_Barang === id); if (!b) return;
   const masuk = jenis === 'Masuk';
-  $('siId').value = id; $('siJenis').value = jenis; $('siJudul').textContent = (masuk ? 'Restok — ' : 'Hitung Ulang Stok — ') + b.Nama_Barang;
-  $('siInfo').innerHTML = 'Stok tercatat saat ini: <b>' + fmtQty(b.Stok) + ' ' + esc(b.Satuan) + '</b> · Harga beli ' + rpd(b.Harga_Beli) + ' / ' + esc(b.Satuan);
+  $('siId').value = id; $('siJenis').value = jenis; $('siJudul').textContent = (masuk ? 'Tambah Stok — ' : 'Hitung Ulang Stok — ') + b.Nama_Barang;
+  $('siInfo').innerHTML = 'Sisa stok saat ini: <b>' + fmtQty(b.Stok) + ' ' + esc(b.Satuan) + '</b> · Harga beli ' + rpd(b.Harga_Beli) + ' / ' + esc(b.Satuan);
   $('siQtyLbl').textContent = masuk ? 'Jumlah masuk (' + b.Satuan + ')' : 'Stok hasil hitung fisik (' + b.Satuan + ')';
-  $('siQty').value = masuk ? '' : b.Stok; $('siTotal').value = ''; $('siCat').value = ''; $('siBeliBox').hidden = !masuk; $('siErr').textContent = ''; $('siHarga').textContent = 'Isi agar harga beli per satuan diperbarui (rata-rata bergerak).'; buka('mStokIn');
+  $('siQty').value = masuk ? '' : b.Stok; $('siTotal').value = ''; $('siCat').value = ''; $('siBeliBox').hidden = !masuk; $('siCepat').hidden = !masuk; $('siErr').textContent = ''; sisaSetelah(); $('siHarga').textContent = 'Isi agar harga beli per satuan diperbarui (rata-rata bergerak).'; buka('mStokIn');
+}
+function sisaSetelah() {
+  const b = S.stok.barang.find((x) => x.ID_Barang === $('siId').value), el = $('siSisa'); if (!b) { el.textContent = ''; return; }
+  const q = num(String($('siQty').value).replace(',', '.')), masuk = $('siJenis').value === 'Masuk';
+  el.innerHTML = $('siQty').value === '' ? '' : masuk ? 'Sisa stok setelah ditambah: <b class="money-pos">' + fmtQty(b.Stok + q) + ' ' + esc(b.Satuan) + '</b>' : 'Selisih dari catatan: <b>' + fmtQty(q - b.Stok) + ' ' + esc(b.Satuan) + '</b>';
 }
 async function simpanStokIn() {
   const jenis = $('siJenis').value, qty = num(String($('siQty').value).replace(',', '.'));
@@ -1264,7 +1269,7 @@ async function simpanStokIn() {
   try {
     const r = await rpc('apiStokMutasi', S.token, { ID_Barang: $('siId').value, jenis, qty, totalBeli: num($('siTotal').value), catatan: $('siCat').value.trim() });
     if (!r.success) { $('siErr').textContent = r.message; return; }
-    tutup('mStokIn'); ok(jenis === 'Masuk' ? 'Stok bertambah' : 'Stok dikoreksi'); terapkanHasilStok(r.data);
+    tutup('mStokIn'); terapkanHasilStok(r.data); const nb = S.stok.barang.find((x) => x.ID_Barang === $('siId').value); ok(jenis === 'Masuk' ? 'Stok bertambah' : 'Stok dikoreksi', nb ? 'Sisa stok ' + nb.Nama_Barang + ': ' + fmtQty(nb.Stok) + ' ' + nb.Satuan : '');
   } catch (e) { $('siErr').textContent = 'Tidak dapat terhubung ke server.'; } finally { setBtn(btn, false); }
 }
 // Modal layanan (resep)
@@ -1339,12 +1344,11 @@ async function hapusBarang(id, btn) {
   try { terapkanHasilStok(r.data); } catch (e) { console.error(e); S.stok.barang = S.stok.barang.filter((x) => x.ID_Barang !== id); try { refreshSemua(); } catch (x) { } }
   ok('Barang dihapus', b.Nama_Barang);
 }
-const PF = { fotos: [], fi: 0, tajam: 55, dpi: 300, items: [{ u: '3x4', w: 3, h: 4, n: 0, f: 0 }], aktif: 0, warna: '#D32F2F', kertas: '4R', garis: true, raf: 0, drag: null, mode: null, brush: 30, banding: false, cur: null };
+const PF = { fotos: [], fi: 0, tajam: 55, dpi: 300, items: [{ u: '3x4', w: 3, h: 4, n: 0, f: 0 }], aktif: 0, warna: '#D32F2F', kertas: '4R', garis: true, raf: 0, drag: null, mode: null, brush: 30, banding: false, cur: null, margin: 2, format: 'png' };
 const FT = () => PF.fotos[PF.fi] || null;
 window.__D4 = { PF, FT, rpc };
 let _fid = 0;
-const fotoBaru = (c, nama) => ({ id: ++_fid, nama, src: c, srcP: null, keyed: null, keyedP: null, cache: {}, ganti: true, tol: 38, tepi: 0, zoom: 1, x: 0, y: 0, terang: 100, kontras: 100, halus: 0, cerah: 0, sat: 100, hangat: 0, bw: false, preset: 'asli', strokes: [], ai: null, aiState: '', tf: null, bus: 'asli', busWarna: '#1b1b1f', busDasiW: '#B71C1C', dasi: true, busDy: 0, busS: 100, pl: null, pm: null });
-const PF_BUSANA = { 'jas-hitam': { t: 'jas', c: '#1b1b1f', tie: '#B71C1C', dasi: true }, 'jas-navy': { t: 'jas', c: '#1d2b53', tie: '#8B1A1A', dasi: true }, 'jas-abu': { t: 'jas', c: '#4b5563', tie: '#1E3A8A', dasi: true }, 'kemeja-putih': { t: 'kemeja', c: '#f8fafc', tie: '#1E3A8A', dasi: false }, 'kemeja-biru': { t: 'kemeja', c: '#9CC3E6', tie: '#1E3A8A', dasi: false }, sd: { t: 'seragam', c: '#ffffff', tie: '#C62828', dasi: true }, smp: { t: 'seragam', c: '#ffffff', tie: '#1E3A8A', dasi: true }, sma: { t: 'seragam', c: '#ffffff', tie: '#6B7280', dasi: true } };
+const fotoBaru = (c, nama) => ({ id: ++_fid, nama, src: c, srcP: null, keyed: null, keyedP: null, cache: {}, ganti: true, tol: 38, tepi: 0, zoom: 1, x: 0, y: 0, terang: 100, kontras: 100, halus: 0, cerah: 0, sat: 100, hangat: 0, bw: false, preset: 'asli', strokes: [], ai: null, aiState: '', tf: null, pl: null, pm: null, aiNama: '' });
 const PF_PRESET = { asli: { n: 'Asli', halus: 0, cerah: 0, sat: 100, hangat: 0, bw: false }, natural: { n: 'Natural', halus: 35, cerah: 25, sat: 102, hangat: 4, bw: false }, cantik: { n: 'Cantik', halus: 65, cerah: 45, sat: 106, hangat: 8, bw: false }, glamor: { n: 'Glamor', halus: 85, cerah: 65, sat: 110, hangat: 10, bw: false }, hangat: { n: 'Hangat', halus: 30, cerah: 20, sat: 105, hangat: 28, bw: false }, sejuk: { n: 'Sejuk', halus: 30, cerah: 20, sat: 100, hangat: -22, bw: false }, bw: { n: 'Hitam putih', halus: 40, cerah: 20, sat: 100, hangat: 0, bw: true } };
 const KERTAS_MM = { '2R': [63.5, 88.9], '3R': [88.9, 127], '4R': [101.6, 152.4], '5R': [127, 177.8], '6R': [152.4, 203.2], '8R': [203.2, 254], 'S8R': [203.2, 304.8], '10R': [254, 304.8], 'A4': [210, 297] };
 const mmPx = (mm, dpi) => Math.round(mm / 25.4 * dpi);
@@ -1371,7 +1375,7 @@ function muatFoto(file) {
       const pertama = !PF.fotos.length; PF.fotos.push(f); PF.fi = PF.fotos.length - 1;
       if (!pertama) { const a = PF.items[Math.min(PF.aktif, PF.items.length - 1)]; if (PF.items.length < 6) { PF.items.push({ u: a.u, w: a.w, h: a.h, n: 4, f: PF.fi }); PF.aktif = PF.items.length - 1; } }
       else PF.items.forEach((it) => { it.f = 0; });
-      ['pfCetak', 'pfUnduh', 'pfKasir'].forEach((i) => { $(i).disabled = false; }); $('pfHint').hidden = true;
+      ['pfCetak', 'pfUnduh', 'pfUnduh1', 'pfUnduhSemua', 'pfKasir'].forEach((i) => { $(i).disabled = false; }); $('pfHint').hidden = true;
       renderFotosPf(); renderItemsPf(); sinkronUi(); hitungLatar(f); gambarPf(); res();
     };
     im.onerror = () => { URL.revokeObjectURL(url); gagal('Foto tidak dapat dibuka', 'Coba berkas lain.'); res(); };
@@ -1426,7 +1430,7 @@ function heurDasar(ld, lw, lh, tol) {
   // 2. Piksel mirip latar + zona terlindungi (wajah) agar tidak ikut terhapus
   const like = new Uint8Array(N), prot = new Uint8Array(N);
   for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
-    const p = y * lw + x, i = p * 4, ex = (x / lw - 0.5) / 0.1, ey = (y / lh - 0.48) / 0.15; if (ex * ex + ey * ey <= 1) prot[p] = 1;
+    const p = y * lw + x, i = p * 4, xn = x / lw, yn = y / lh, ex = (xn - 0.5) / 0.15, ey = (yn - 0.42) / 0.2, bx = (xn - 0.5) / 0.24, by = (yn - 1.0) / 0.3; if (ex * ex + ey * ey <= 1 || bx * bx + by * by <= 1) prot[p] = 1; // kepala/kerudung & bahu-badan (subjek biasanya di tengah)
     for (let j = 0; j < cl.length; j++) { const dr = ld[i] - cl[j].c[0], dg = ld[i + 1] - cl[j].c[1], db = ld[i + 2] - cl[j].c[2]; if (dr * dr + dg * dg + db * db <= cl[j].thr * cl[j].thr) { like[p] = 1; break; } }
   }
   // 3. Sebar dari tepi: lewati piksel mirip latar, atau perubahan warna halus (bercak/cahaya); berhenti di tepi tegas (rambut, baju, kulit)
@@ -1436,16 +1440,18 @@ function heurDasar(ld, lw, lh, tol) {
   const lanjut = (p, q) => { if (bg[q] || prot[q]) return; let ok_ = like[q] === 1; if (!ok_) { const a = p * 4, b = q * 4, dr = ld[a] - ld[b], dg = ld[a + 1] - ld[b + 1], db = ld[a + 2] - ld[b + 2]; ok_ = dr * dr + dg * dg + db * db <= stp2 && capJ(b) <= 2.1; } if (ok_) { bg[q] = 1; st[sp++] = q; } };
   while (sp) { const p = st[--sp], x = p % lw, y = (p - x) / lw; if (x > 0) lanjut(p, p - 1); if (x < lw - 1) lanjut(p, p + 1); if (y > 0) lanjut(p, p - lw); if (y < lh - 1) lanjut(p, p + lw); }
   // 4. Pertahankan hanya satu gumpalan subjek (yang memuat pusat wajah); sisanya dianggap latar
-  const lab = new Int32Array(N); let best = 0, bestN = 0, nl = 0, pusat = 0;
+  const lab = new Int32Array(N), sz = [0], sx = [0]; let best = 0, bestN = 0, nl = 0, pusat = 0;
   const pc = Math.round(lh * 0.48) * lw + Math.round(lw * 0.5);
   for (let s0 = 0; s0 < N; s0++) {
-    if (bg[s0] || lab[s0]) continue; nl++; let c = 0; sp = 0; st[sp++] = s0; lab[s0] = nl;
-    while (sp) { const p = st[--sp], x = p % lw; c++; const nb = [x > 0 ? p - 1 : -1, x < lw - 1 ? p + 1 : -1, p >= lw ? p - lw : -1, p + lw < N ? p + lw : -1]; for (let t = 0; t < 4; t++) { const q = nb[t]; if (q >= 0 && !bg[q] && !lab[q]) { lab[q] = nl; st[sp++] = q; } } }
-    if (c > bestN) { bestN = c; best = nl; }
+    if (bg[s0] || lab[s0]) continue; nl++; let c = 0, cxs = 0; sp = 0; st[sp++] = s0; lab[s0] = nl;
+    while (sp) { const p = st[--sp], x = p % lw; c++; cxs += x; const nb = [x > 0 ? p - 1 : -1, x < lw - 1 ? p + 1 : -1, p >= lw ? p - lw : -1, p + lw < N ? p + lw : -1]; for (let t = 0; t < 4; t++) { const q = nb[t]; if (q >= 0 && !bg[q] && !lab[q]) { lab[q] = nl; st[sp++] = q; } } }
+    sz[nl] = c; sx[nl] = cxs / c / lw; if (c > bestN) { bestN = c; best = nl; }
   }
-  pusat = lab[pc] || 0; const pilih = pusat || best;
+  pusat = lab[pc] || 0; const pilih = (pusat && sz[pusat] >= 0.25 * bestN) ? pusat : best;
   if (!pilih || bestN < N * 0.03) return null;
-  const A0 = new Float32Array(N); for (let i = 0; i < N; i++) A0[i] = lab[i] === pilih ? 1 : 0;
+  // simpan juga gumpalan lain yang cukup besar & berada di area tengah (mis. badan terpisah dari kepala oleh celah latar)
+  const simpan = new Uint8Array(nl + 1); for (let l = 1; l <= nl; l++) simpan[l] = (l === pilih || (sz[l] >= 0.06 * sz[pilih] && sx[l] > 0.08 && sx[l] < 0.92)) ? 1 : 0;
+  const A0 = new Float32Array(N); for (let i = 0; i < N; i++) A0[i] = lab[i] && simpan[lab[i]] ? 1 : 0;
   const A1 = boxF(A0, lw, lh, 1);
   return { A1, lab, pilih, bg };
 }
@@ -1471,7 +1477,7 @@ function potongLatar(src, tol, ai, tepi) {
     if (tot < N * 0.02) return null;
   } else {
     const h = heurDasar(ld, lw, lh, tol); if (!h) return null; A1 = h.A1;
-    for (let i = 0; i < N; i++) if (h.lab[i] !== h.pilih && h.bg[i]) { R[i] = ld[i * 4]; G[i] = ld[i * 4 + 1]; Bc[i] = ld[i * 4 + 2]; Wt[i] = 1; }
+    for (let i = 0; i < N; i++) if (h.bg[i]) { R[i] = ld[i * 4]; G[i] = ld[i * 4 + 1]; Bc[i] = ld[i * 4 + 2]; Wt[i] = 1; }
   }
   // 5. Peta warna latar lokal (isi area subjek dengan warna latar terdekat) untuk membersihkan warna di tepi
   for (let pass = 0; pass < 10; pass++) {
@@ -1519,9 +1525,31 @@ function muatAi() {
   })().catch(() => { AI.p = null; AI.gagalAt = Date.now(); return null; });
   return AI.p;
 }
+/* ── AI presisi: MODNet (matting potret, transformers.js) — dimuat dari CDN sekali (±26 MB, lalu tersimpan di cache browser) ── */
+const AI2 = { p: null, gagalAt: 0, galat: '' };
+function muatAi2() {
+  if (AI2.p) return AI2.p;
+  if (AI2.gagalAt && Date.now() - AI2.gagalAt < 60000) return Promise.resolve(null);
+  AI2.p = (async () => {
+    if (window.__d4Ai2Mock) return window.__d4Ai2Mock;
+    const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+    const model = await T.AutoModel.from_pretrained('Xenova/modnet', { dtype: 'fp32' }), proc = await T.AutoProcessor.from_pretrained('Xenova/modnet');
+    return async (cv) => {
+      const img = T.RawImage.fromCanvas ? T.RawImage.fromCanvas(cv) : await T.RawImage.fromBlob(await new Promise((r) => cv.toBlob(r, 'image/png')));
+      const { pixel_values } = await proc(img), { output } = await model({ input: pixel_values }), m = output[0] || output, dm = m.dims, w = dm[dm.length - 1], h = dm[dm.length - 2], d = new Float32Array(w * h), s = m.data;
+      for (let i = 0; i < d.length; i++) { const v = s[i]; d[i] = v < 0 ? 0 : v > 1 ? 1 : v; }
+      return { w, h, data: d };
+    };
+  })().catch((e) => { AI2.galat = String(e && e.message || e); AI2.p = null; AI2.gagalAt = Date.now(); return null; });
+  return AI2.p;
+}
+async function pilihAi() {
+  const a = await muatAi2(); if (a) return { seg: a, nama: 'AI presisi' };
+  const b = await muatAi(); return b ? { seg: b, nama: 'AI siluet' } : null;
+}
 function statusLatar(f) {
   const el = $('pfLatarInfo'); if (!el) return; const a = FT();
-  el.textContent = !a || !a.ganti ? '' : a.aiState === 'muat' ? 'Memuat model AI… (hasil sementara: otomatis)' : a.aiState === 'ai' ? 'Latar: AI siluet orang ✓' : a.aiState === 'gagal' ? 'Latar: otomatis (model AI tak terjangkau — cek internet). Rapikan dengan kuas.' : '';
+  el.textContent = !a || !a.ganti ? '' : a.aiState === 'muat' ? 'Memuat model AI presisi… pertama kali ±26 MB (hasil sementara: otomatis)' : a.aiState === 'ai' ? 'Latar: ' + (a.aiNama || 'AI') + ' ✓' : a.aiState === 'gagal' ? 'Latar: otomatis (model AI tak terjangkau — cek internet). Rapikan dengan kuas.' : '';
   $('pfTolBox').hidden = !a || !a.ganti || a.aiState === 'ai';
 }
 function hasilLatar(f) {
@@ -1539,9 +1567,9 @@ function hitungLatar(f, tanpaAi) {
   if (!ok_ && !f.ai && f.aiState !== 'muat') toast('Latar belum terdeteksi', 'Mencoba model AI / atur kepekaan / rapikan dengan kuas.', 'warn');
   if (!tanpaAi && !f.ai && f.aiState !== 'muat' && f.aiState !== 'gagal') {
     f.aiState = 'muat'; statusLatar();
-    muatAi().then(async (seg) => {
-      if (!seg) { f.aiState = 'gagal'; statusLatar(); return; }
-      const k = Math.min(1, 640 / Math.max(f.src.width, f.src.height)), c = skalaBertahap(f.src, f.src.width * k, f.src.height * k);
+    pilihAi().then(async (pa) => {
+      const seg = pa && pa.seg; if (!seg) { f.aiState = 'gagal'; statusLatar(); return; } f.aiNama = pa.nama;
+      const k = Math.min(1, 1024 / Math.max(f.src.width, f.src.height)), c = skalaBertahap(f.src, f.src.width * k, f.src.height * k);
       const m = await seg(c); if (!m) { f.aiState = 'gagal'; statusLatar(); return; }
       f.ai = m; f.pl = null; f.pm = null; f.aiState = 'ai'; if (PF.fotos.indexOf(f) < 0) return; await new Promise((r) => setTimeout(r, 20)); hasilLatar(f); statusLatar(); gambarPf();
     });
@@ -1603,155 +1631,6 @@ function percantik(L, f) {
   }
   g.putImageData(im, 0, 0);
 }
-/* ── Template pakaian asli (PNG jas/seragam berlatar transparan, diunggah pemilik toko; disimpan di perangkat) ── */
-const PF_TPL = [];
-function simpanTpl() { try { localStorage.setItem('d4_tpl_busana', JSON.stringify(PF_TPL.map((t) => ({ id: t.id, nama: t.nama, url: t.url })))); } catch (e) { toast('Template tersimpan sementara', 'Penyimpanan perangkat penuh; template hilang saat halaman ditutup.', 'warn'); } }
-function siapkanTpl(t) {
-  return new Promise((res) => { const im = new Image(); im.onload = () => {
-    const k = Math.min(1, 1100 / im.naturalWidth), c = kanvas(Math.round(im.naturalWidth * k), Math.round(im.naturalHeight * k)), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, c.width, c.height);
-    let d = g.getImageData(0, 0, c.width, c.height), a = d.data, W = c.width, H = c.height, adaAlpha = false; for (let i = 3; i < a.length; i += 4) if (a[i] < 250) { adaAlpha = true; break; }
-    if (!adaAlpha) { // berkas tanpa transparansi → buang latar polos dari tepi (flood fill)
-      const m = (x, y) => (y * W + x) * 4, cs = [m(0, 0), m(W - 1, 0), m(0, H - 1), m(W - 1, H - 1)], br = cs.reduce((q, i) => q + a[i], 0) / 4, bg_ = cs.reduce((q, i) => q + a[i + 1], 0) / 4, bb = cs.reduce((q, i) => q + a[i + 2], 0) / 4, st = [], vis = new Uint8Array(W * H);
-      for (let x = 0; x < W; x++) { st.push(x, 0, x, H - 1); } for (let y = 0; y < H; y++) { st.push(0, y, W - 1, y); }
-      while (st.length) { const y = st.pop(), x = st.pop(); if (x < 0 || y < 0 || x >= W || y >= H || vis[y * W + x]) continue; const i = m(x, y); if (Math.hypot(a[i] - br, a[i + 1] - bg_, a[i + 2] - bb) > 34) continue; vis[y * W + x] = 1; a[i + 3] = 0; st.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1); }
-      g.putImageData(d, 0, 0);
-    }
-    let x0 = W, x1 = 0, y0 = H, y1 = 0; d = g.getImageData(0, 0, W, H); a = d.data;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    t.cv = c; t.bx = x0; t.by = y0; t.bw = Math.max(1, x1 - x0); t.bh = Math.max(1, y1 - y0); res(t);
-  }; im.onerror = () => res(null); im.src = t.url; });
-}
-async function muatTplTersimpan() { try { const arr = JSON.parse(localStorage.getItem('d4_tpl_busana') || '[]'); for (const t of arr) { const r = await siapkanTpl(t); if (r) PF_TPL.push(r); } } catch (e) { } renderTplPf(); }
-function tambahTplDariFile(file) {
-  return new Promise((res) => { if (!file || !/^image\//.test(file.type)) return res(); const url = URL.createObjectURL(file), im = new Image();
-    im.onload = async () => { const k = Math.min(1, 1100 / im.naturalWidth), c = kanvas(Math.round(im.naturalWidth * k), Math.round(im.naturalHeight * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      const t = { id: 't' + Date.now().toString(36), nama: file.name.replace(/\.[^.]+$/, '').slice(0, 24), url: c.toDataURL('image/png') }; const r = await siapkanTpl(t); if (r) { PF_TPL.push(r); simpanTpl(); renderTplPf(); const f = FT(); if (f) { f.bus = 'tpl:' + r.id; f.busDy = 0; f.busS = 100; sinkronUi(); gambarPf(); } } res(); };
-    im.onerror = () => { URL.revokeObjectURL(url); gagal('Template tidak dapat dibuka', 'Gunakan berkas PNG/JPG.'); res(); }; im.src = url; });
-}
-function renderTplPf() {
-  const b = $('pfTplList'); if (!b) return; const f = FT();
-  b.innerHTML = PF_TPL.map((t) => '<button type="button" data-tpl="' + t.id + '" class="' + (f && f.bus === 'tpl:' + t.id ? 'on' : '') + '">' + esc(t.nama) + ' <span class="pf-tx" data-deltpl="' + t.id + '" aria-label="Hapus template">×</span></button>').join('');
-}
-function pakaianTpl(g, pw, ph, f, tf) {
-  const t = PF_TPL.find((x) => 'tpl:' + x.id === f.bus); if (!t || !t.cv) return;
-  const pl = tataPakaian(f), u = pl.w * tf.dw * f.busS / 100, cx = tf.ox + pl.cx * tf.dw, y0 = tf.oy + pl.y0 * tf.dh + f.busDy / 100 * ph;
-  // hapus baju asli (hanya area baju, kulit leher/dada tetap) lalu tempel template
-  if (f.ai && f.ai.cl) { const m = maskBusana(f, pl, true); g.globalCompositeOperation = 'destination-out'; g.imageSmoothingEnabled = true; g.drawImage(m, tf.ox, tf.oy, tf.dw, tf.dh); }
-  const k = (u * 1.14) / t.bw, dx = cx - (t.bx + t.bw / 2) * k, dy = y0 - u * 0.05 - t.by * k;
-  g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(t.cv, dx, dy, t.cv.width * k, t.cv.height * k);
-}
-
-/* ── Ganti pakaian: busana digambar (vektor) menutupi baju asli, dipotong oleh topeng "baju" dari AI (atau area di bawah leher bila AI tak ada) ── */
-function tataPakaian(f) {
-  if (f.pl) return f.pl;
-  let pl = { cx: 0.5, y0: 0.66, w: 0.78, kulit: '#D9A47E' }; const a = f.ai;
-  if (a && a.cl && a.fc) {
-    const w = a.w, h = a.h, rows = (m, th) => { const o = []; for (let y = 0; y < h; y++) { let c = 0, x0 = w, x1 = -1; for (let x = 0; x < w; x++) if (m[y * w + x] > th) { c++; if (x < x0) x0 = x; if (x > x1) x1 = x; } o.push([c, x0, x1]); } return o; };
-    const fr = rows(a.fc, 0.5), cr = rows(a.cl, 0.5); let chin = -1, top = -1, sx = 0, sn = 0;
-    for (let y = 0; y < h; y++) { if (fr[y][0] >= Math.max(2, w * 0.01)) chin = y; if (top < 0 && cr[y][0] >= w * 0.04) top = y; }
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = a.fc[y * w + x]; if (v > 0.5) { sx += x * v; sn += v; } }
-    const yb = Math.min(h - 1, h - 3), eb = cr[yb]; let cx = sn ? sx / sn / w : 0.5, W = 0.78;
-    if (eb[0] > w * 0.3) { W = (eb[2] - eb[1]) / w * 1.04; cx = (eb[1] + eb[2]) / 2 / w * 0.6 + cx * 0.4; }
-    let y0 = top >= 0 ? top / h : (chin >= 0 ? chin / h + 0.12 : 0.66); if (chin >= 0) y0 = Math.max(y0, chin / h + 0.03);
-    pl = { cx, y0: Math.min(0.92, y0), w: Math.max(0.4, Math.min(1.3, W)), kulit: pl.kulit };
-    // warna kulit rata-rata dari area wajah
-    try { const c = kanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(f.srcP, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < w * h; i++) if (a.fc[i] > 0.7) { r += d[i * 4]; gg += d[i * 4 + 1]; b += d[i * 4 + 2]; n++; } if (n > 20) pl.kulit = 'rgb(' + Math.round(r / n) + ',' + Math.round(gg / n) + ',' + Math.round(b / n) + ')'; } catch (e) { }
-  }
-  f.pl = pl; return pl;
-}
-function maskBusana(f, pl, hanyaBaju) {
-  const key = pl.y0.toFixed(3) + (hanyaBaju ? 'b' : ''); if (f.pm && f.pm.k === key) return f.pm.c; const a = f.ai;
-  let c;
-  if (a && a.cl && a.bs) {
-    const w = a.w, h = a.h; c = kanvas(w, h); const g = c.getContext('2d'), im = g.createImageData(w, h), yc = Math.floor((pl.y0 - 0.02) * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; let v = a.cl[i]; if (!hanyaBaju && y >= yc && a.bs[i] > v) v = a.bs[i]; v = hanyaBaju ? (v < 0.15 ? 0 : v > 0.4 ? 1 : (v - 0.15) / 0.25) : (v < 0.3 ? 0 : v > 0.6 ? 1 : (v - 0.3) / 0.3); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = Math.round(v * 255); }
-    g.putImageData(im, 0, 0);
-  } else { c = kanvas(64, 64); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, Math.round(pl.y0 * 64), 64, 64); }
-  f.pm = { k: key, c }; return c;
-}
-const warnaGelap = (hex, k) => { const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255, m = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return 'rgb(' + m(r) + ',' + m(g) + ',' + m(b) + ')'; };
-let _tekstur = null;
-function teksturKain() { // butiran kain halus (twill) yang dipakai ulang
-  if (_tekstur) return _tekstur; const c = kanvas(128, 128), g = c.getContext('2d'), im = g.createImageData(128, 128); let sd = 7;
-  const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const tw = ((x + y) % 4 < 2 ? 10 : -10), v = 128 + tw + (rnd() - 0.5) * 46, i = (y * 128 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
-  g.putImageData(im, 0, 0); _tekstur = c; return c;
-}
-function gambarBusana(g, f, cx, y0, u, pw, ph, kulit) {
-  const def = PF_BUSANA[f.bus], col = f.busWarna || def.c, gel = warnaGelap(col, 0.7), gel2 = warnaGelap(col, 0.86), ter = warnaGelap(col, 1.18), H = ph + u * 2, putih = def.t !== 'jas';
-  const lw = Math.max(1, u * 0.011);
-  const poly = (pts, fill, line, lwid) => { g.beginPath(); pts.forEach((q, i) => { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = lwid || lw; g.lineJoin = 'round'; g.stroke(); } };
-  const P = (a, b) => [cx + a * u, y0 + b * u];
-  const lin = (x0, y0_, x1, y1, st) => { const gr = g.createLinearGradient(x0, y0_, x1, y1); st.forEach((q) => gr.addColorStop(q[0], q[1])); return gr; };
-  // 1) kain dasar: menutup seluruh area baju asli (bahu miring mengikuti siluet), dengan pencahayaan dan butiran kain
-  const X0 = cx - 1.4 * u, W2 = 2.8 * u, Y0 = y0 - 1.1 * u;
-  g.fillStyle = lin(X0, 0, X0 + W2, 0, [[0, gel], [0.22, gel2], [0.5, col], [0.78, gel2], [1, gel]]); g.fillRect(X0, Y0, W2, H - Y0);
-  g.fillStyle = lin(0, y0 - 0.2 * u, 0, y0 + 1.4 * u, [[0, 'rgba(255,255,255,' + (putih ? 0.1 : 0.12) + ')'], [0.5, 'rgba(255,255,255,0)'], [1, 'rgba(0,0,0,0.18)']]); g.fillRect(X0, Y0, W2, H - Y0);
-  g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = putih ? 0.1 : 0.22; const tk = Math.max(0.25, u / 420), pat = g.createPattern(teksturKain(), 'repeat'); g.save(); g.translate(X0, Y0); g.scale(tk, tk); g.fillStyle = pat; g.fillRect(0, 0, W2 / tk, (H - Y0) / tk); g.restore(); g.restore();
-  // lipatan & bayangan lengan di kiri-kanan dada
-  [-1, 1].forEach((sg) => { const gr = g.createRadialGradient(cx + sg * 0.62 * u, y0 + 0.95 * u, u * 0.05, cx + sg * 0.62 * u, y0 + 0.95 * u, u * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0.20)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(cx + sg * 0.62 * u - 0.7 * u, y0 + 0.2 * u, 1.4 * u, 1.6 * u); });
-  // jahitan bahu & lubang lengan
-  g.strokeStyle = putih ? 'rgba(120,130,150,0.45)' : 'rgba(255,255,255,0.08)'; g.lineWidth = lw; [-1, 1].forEach((sg) => { g.beginPath(); g.moveTo(cx + sg * 0.2 * u, y0 - 0.08 * u); g.quadraticCurveTo(cx + sg * 0.42 * u, y0 + 0.02 * u, cx + sg * 0.56 * u, y0 + 0.2 * u); g.quadraticCurveTo(cx + sg * 0.66 * u, y0 + 0.6 * u, cx + sg * 0.62 * u, y0 + 1.1 * u); g.stroke(); });
-  const bayangDagu = () => { const gr = g.createRadialGradient(cx, y0 - 0.1 * u, 0, cx, y0 - 0.1 * u, 0.26 * u); gr.addColorStop(0, 'rgba(0,0,0,0.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(cx - 0.34 * u, y0 - 0.4 * u, 0.68 * u, 0.7 * u); };
-  const dasi = (yk) => {
-    if (!f.dasi) return; const tc = f.busDasiW || def.tie, td = warnaGelap(tc, 0.6), tt = warnaGelap(tc, 1.25), by = y0 + yk * u;
-    // bayangan dasi pada kemeja
-    g.fillStyle = 'rgba(0,0,0,0.16)'; poly([P(-0.06, yk + 0.08), P(0.09, yk + 0.08), P(0.1, 1.2), P(0.01, 1.26), P(-0.05, 1.2)]);
-    // bilah dasi
-    poly([[cx - 0.04 * u, by + 0.05 * u], [cx + 0.04 * u, by + 0.05 * u], [cx + 0.082 * u, y0 + 1.12 * u], [cx, y0 + 1.19 * u], [cx - 0.082 * u, y0 + 1.12 * u]], lin(cx - 0.08 * u, 0, cx + 0.08 * u, 0, [[0, td], [0.35, tt], [0.6, tc], [1, td]]), warnaGelap(tc, 0.5));
-    g.save(); g.globalAlpha = 0.18; g.strokeStyle = '#fff'; g.lineWidth = lw; for (let k = 0; k < 14; k++) { const yy = by + (0.18 + k * 0.07) * u; g.beginPath(); g.moveTo(cx - 0.07 * u, yy + 0.04 * u); g.lineTo(cx + 0.07 * u, yy - 0.03 * u); g.stroke(); } g.restore();
-    // simpul
-    poly([[cx - 0.052 * u, by - 0.03 * u], [cx + 0.052 * u, by - 0.03 * u], [cx + 0.066 * u, by + 0.08 * u], [cx + 0.03 * u, by + 0.115 * u], [cx - 0.03 * u, by + 0.115 * u], [cx - 0.066 * u, by + 0.08 * u]], lin(cx - 0.07 * u, 0, cx + 0.07 * u, 0, [[0, td], [0.4, tt], [1, td]]), warnaGelap(tc, 0.5));
-    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = lw; g.beginPath(); g.moveTo(cx - 0.03 * u, by + 0.05 * u); g.quadraticCurveTo(cx, by + 0.09 * u, cx + 0.03 * u, by + 0.05 * u); g.stroke();
-  };
-  const kerahKemeja = (yk, lebar) => { // sayap kerah kemeja dengan ketebalan & bayangan
-    [-1, 1].forEach((sg) => {
-      const q = (a, b) => [cx + sg * a * u, y0 + b * u];
-      g.save(); g.shadowColor = 'rgba(0,0,0,0.30)'; g.shadowBlur = u * 0.03; g.shadowOffsetY = u * 0.015;
-      poly([q(0.1, -0.16), q(0.15, -0.16), q(lebar, yk - 0.02), q(0.035, yk + 0.075), q(0.0, yk)], lin(cx, y0 - 0.1 * u, cx + sg * 0.2 * u, y0 + 0.2 * u, [[0, putih ? '#ffffff' : '#fbfbfd'], [1, '#e3e8ef']]), 'rgba(110,120,140,0.55)'); g.restore();
-      g.strokeStyle = 'rgba(120,130,150,0.35)'; g.lineWidth = lw; g.beginPath(); const a = q(0.13, -0.12), b = q(lebar - 0.02, yk - 0.04); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
-    });
-  };
-  if (def.t === 'jas') {
-    // leher & kemeja dalam
-    poly([P(-0.2, -0.1), P(0.2, -0.1), P(0.02, 0.86), P(-0.02, 0.86)], lin(cx - 0.2 * u, 0, cx + 0.2 * u, 0, [[0, '#d9dee7'], [0.3, '#ffffff'], [0.7, '#ffffff'], [1, '#d9dee7']]));
-    poly([P(-0.115, -0.05), P(0.115, -0.05), P(0.02, 0.2), P(-0.02, 0.2)], kulit); bayangDagu();
-    // bayangan kerah jas di atas kemeja
-    g.fillStyle = 'rgba(0,0,0,0.20)'; poly([P(-0.21, -0.1), P(-0.02, 0.84), P(-0.09, 0.86), P(-0.26, 0.1)]); poly([P(0.21, -0.1), P(0.02, 0.84), P(0.09, 0.86), P(0.26, 0.1)]);
-    kerahKemeja(0.2, 0.25);
-    dasi(0.2);
-    // kerah jas (lapel) dengan takik
-    [-1, 1].forEach((sg) => {
-      const q = (a, b) => [cx + sg * a * u, y0 + b * u];
-      const lap = [q(0.19, -0.16), q(0.3, -0.1), q(0.33, 0.12), q(0.41, 0.2), q(0.37, 0.34), q(0.4, 0.56), q(0.03, 0.9), q(0.012, 0.88), q(0.17, 0.46), q(0.2, 0.06)];
-      g.save(); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = u * 0.035; g.shadowOffsetX = sg * u * 0.012; g.shadowOffsetY = u * 0.02;
-      poly(lap, lin(cx, y0, cx + sg * 0.42 * u, y0 + 0.7 * u, [[0, ter], [0.55, col], [1, gel2]]), warnaGelap(col, 0.55)); g.restore();
-      g.save(); g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = lw; g.setLineDash([u * 0.014, u * 0.012]); g.beginPath(); const s0 = q(0.205, -0.07), s1 = q(0.3, 0.12), s2 = q(0.375, 0.33), s3 = q(0.39, 0.54), s4 = q(0.04, 0.88); g.moveTo(s0[0], s0[1]); g.lineTo(s1[0], s1[1]); g.lineTo(s2[0], s2[1]); g.lineTo(s3[0], s3[1]); g.lineTo(s4[0], s4[1]); g.stroke(); g.restore();
-    });
-    // kancing & tepi depan jas
-    g.strokeStyle = gel; g.lineWidth = lw * 1.4; [-1, 1].forEach((sg) => { g.beginPath(); g.moveTo(cx + sg * 0.02 * u, y0 + 0.88 * u); g.lineTo(cx + sg * 0.1 * u, H); g.stroke(); });
-    [0.98, 1.22].forEach((b) => { const gr = g.createRadialGradient(cx - 0.012 * u, y0 + (b - 0.012) * u, 0, cx, y0 + b * u, u * 0.032); gr.addColorStop(0, '#6b7280'); gr.addColorStop(1, warnaGelap(col, 0.45)); g.fillStyle = gr; g.beginPath(); g.arc(cx + 0.03 * u, y0 + b * u, u * 0.03, 0, 6.283); g.fill(); });
-    // saku dada (pocket square)
-    g.fillStyle = '#ffffff'; poly([P(0.36, 0.7), P(0.5, 0.68), P(0.49, 0.74), P(0.37, 0.76)], '#f3f4f6', 'rgba(0,0,0,0.25)');
-  } else {
-    poly([P(-0.12, -0.05), P(0.12, -0.05), P(0.02, 0.18), P(-0.02, 0.18)], kulit); bayangDagu();
-    kerahKemeja(0.2, 0.3);
-    // plaket & kancing
-    const kr = putih ? 'rgba(110,120,140,0.55)' : gel; g.strokeStyle = kr; g.lineWidth = lw; g.beginPath(); g.moveTo(cx, y0 + 0.2 * u); g.lineTo(cx, H); g.stroke(); g.beginPath(); g.moveTo(cx + 0.055 * u, y0 + 0.2 * u); g.lineTo(cx + 0.055 * u, H); g.stroke();
-    [0.42, 0.7, 0.98, 1.26].forEach((b) => { const gr = g.createRadialGradient(cx + 0.024 * u, y0 + (b - 0.01) * u, 0, cx + 0.028 * u, y0 + b * u, u * 0.02); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#b8c0cc'); g.fillStyle = gr; g.beginPath(); g.arc(cx + 0.028 * u, y0 + b * u, u * 0.017, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = lw * 0.7; g.stroke(); });
-    dasi(0.2);
-    if (def.t === 'seragam') { const bx = cx + 0.33 * u, by = y0 + 0.66 * u, bc = f.busDasiW || def.tie; poly([[bx - 0.1 * u, by - 0.05 * u], [bx + 0.1 * u, by - 0.05 * u], [bx + 0.1 * u, by + 0.2 * u], [bx, by + 0.25 * u], [bx - 0.1 * u, by + 0.2 * u]], 'rgba(255,255,255,0.15)', 'rgba(110,120,140,0.55)'); const gr = g.createRadialGradient(bx, by + 0.08 * u, 0, bx, by + 0.08 * u, u * 0.06); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, bc); gr.addColorStop(1, warnaGelap(bc, 0.7)); g.fillStyle = gr; g.beginPath(); g.arc(bx, by + 0.08 * u, u * 0.06, 0, 6.283); g.fill(); }
-  }
-  // butiran halus agar menyatu dengan foto
-  g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.07; const p2 = g.createPattern(teksturKain(), 'repeat'); g.fillStyle = p2; g.fillRect(0, 0, pw, ph); g.restore();
-}
-function pakaian(g, pw, ph, f, tf) {
-  if (f.bus.indexOf('tpl:') === 0) return pakaianTpl(g, pw, ph, f, tf);
-  const pl = tataPakaian(f), u = pl.w * tf.dw * f.busS / 100, cx = tf.ox + pl.cx * tf.dw, y0 = tf.oy + pl.y0 * tf.dh + f.busDy / 100 * ph;
-  const G = kanvas(pw, ph), gg = G.getContext('2d'); gambarBusana(gg, f, cx, y0, u, pw, ph, pl.kulit);
-  gg.globalCompositeOperation = 'destination-in'; gg.imageSmoothingEnabled = true; gg.imageSmoothingQuality = 'high'; gg.drawImage(maskBusana(f, pl), tf.ox, tf.oy, tf.dw, tf.dh);
-  g.globalCompositeOperation = 'source-atop'; g.drawImage(G, 0, 0); g.globalCompositeOperation = 'source-over';
-}
 function gambarFotoKe(cv, pw, ph, hq, f, asli) {
   cv.width = pw; cv.height = ph; const g = cv.getContext('2d');
   g.fillStyle = PF.warna; g.fillRect(0, 0, pw, ph);
@@ -1761,8 +1640,7 @@ function gambarFotoKe(cv, pw, ph, hq, f, asli) {
   const ox = (pw - dw) / 2 + f.x / 100 * Math.max(0, (dw - pw) / 2), oy = (ph - dh) / 2 + f.y / 100 * Math.max(0, (dh - ph) / 2);
   if (cv.id === 'pfCrop') f.tf = { ox, oy, dw, dh, pw, ph };
   const sc = s0 < 1 ? skalaBertahap(im, dw, dh) : im, L = kanvas(pw, ph), lg = L.getContext('2d', { willReadFrequently: true });
-  let T = sc, ox2 = ox, oy2 = oy, dw2 = dw, dh2 = dh;
-  if (f.bus !== 'asli' && (PF_BUSANA[f.bus] || f.bus.indexOf('tpl:') === 0)) { T = kanvas(pw, ph); const tg = T.getContext('2d'); tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = 'high'; tg.drawImage(sc, ox, oy, dw, dh); pakaian(tg, pw, ph, f, { ox, oy, dw, dh }); ox2 = 0; oy2 = 0; dw2 = pw; dh2 = ph; }
+  const T = sc, ox2 = ox, oy2 = oy, dw2 = dw, dh2 = dh;
   let flt = 'brightness(' + f.terang + '%) contrast(' + f.kontras + '%)'; if (!asli) flt += ' saturate(' + f.sat + '%)' + (f.bw ? ' grayscale(100%)' : '');
   try { lg.filter = flt; } catch (e) { }
   lg.imageSmoothingEnabled = true; lg.imageSmoothingQuality = 'high'; lg.drawImage(T, ox2, oy2, dw2, dh2); lg.filter = 'none';
@@ -1774,7 +1652,7 @@ const ukuranItem = (it) => [Math.max(1, Math.min(20, num(String(it.w).replace(',
 const cmAktif = () => ukuranItem(PF.items[Math.min(PF.aktif, PF.items.length - 1)] || { w: 3, h: 4 });
 // Susun campuran ukuran (shelf packing). Jumlah kosong/0 = isi sisa kertas. Dicoba portrait & landscape, dipilih yang paling banyak muat.
 function packLembar(W, H) {
-  const m = 4, gap = 3.5, maxW = W - 2 * m, maxH = H - 2 * m, rows = []; let cur = null, used = 0, kurang = 0;
+  const m = PF.margin, gap = 3.5, maxW = W - 2 * m, maxH = H - 2 * m, rows = []; let cur = null, used = 0, kurang = 0;
   const taruh = (it) => {
     const [w, h] = it.mm;
     if (w > maxW + 1e-6 || h > maxH + 1e-6) return false;
@@ -1842,17 +1720,16 @@ function renderFotosPf() {
 function hapusFoto(i) {
   PF.fotos.splice(i, 1); PF.items.forEach((it) => { if (it.f === i) it.f = 0; else if (it.f > i) it.f--; });
   if (i < PF.fi) PF.fi--; PF.fi = Math.max(0, Math.min(PF.fi, PF.fotos.length - 1));
-  if (!PF.fotos.length) { ['pfCetak', 'pfUnduh', 'pfKasir'].forEach((x) => { $(x).disabled = true; }); $('pfHint').hidden = false; PF.mode = null; }
+  if (!PF.fotos.length) { ['pfCetak', 'pfUnduh', 'pfUnduh1', 'pfUnduhSemua', 'pfKasir'].forEach((x) => { $(x).disabled = true; }); $('pfHint').hidden = false; PF.mode = null; }
   renderFotosPf(); renderItemsPf(); sinkronUi(); gambarPf();
 }
 function sinkronUi() {
-  const f = FT(), ids = ['pfBusDy', 'pfBusS', 'pfWarnaBusana', 'pfWarnaDasi', 'pfZoom', 'pfX', 'pfY', 'pfTerang', 'pfKontras', 'pfHalus', 'pfCerah', 'pfSat', 'pfHangat', 'pfTol', 'pfTepi'];
+  const f = FT(), ids = ['pfZoom', 'pfX', 'pfY', 'pfTerang', 'pfKontras', 'pfHalus', 'pfCerah', 'pfSat', 'pfHangat', 'pfTol', 'pfTepi'];
   ids.forEach((id) => { $(id).disabled = !f; });
   if (f) {
     const v = { pfZoom: f.zoom * 100, pfX: f.x, pfY: f.y, pfTerang: f.terang, pfKontras: f.kontras, pfHalus: f.halus, pfCerah: f.cerah, pfSat: f.sat, pfHangat: f.hangat, pfTol: f.tol, pfTepi: f.tepi };
     Object.keys(v).forEach((id) => { $(id).value = v[id]; }); $('pfTolN').textContent = f.tol; $('pfGanti').classList.toggle('on', f.ganti);
     qsa('#pfPreset button').forEach((b) => b.classList.toggle('on', b.dataset.p === f.preset));
-    qsa('#pfBusana button').forEach((b) => b.classList.toggle('on', b.dataset.b === f.bus)); renderTplPf(); $('pfWarnaBusana').value = f.busWarna; $('pfWarnaDasi').value = f.busDasiW; $('pfDasi').classList.toggle('on', !!f.dasi); $('pfBusDy').value = f.busDy; $('pfBusS').value = f.busS;
   }
   const asli = qs('#pfLatar .pf-asli'); if (asli) asli.classList.toggle('on', !!f && !f.ganti);
   if (f) qsa('#pfLatar button[data-c]').forEach((b) => { if (!f.ganti) b.classList.remove('on'); else b.classList.toggle('on', b.dataset.c.toLowerCase() === PF.warna.toLowerCase()); });
@@ -1884,12 +1761,31 @@ async function unduhLembar() {
     setTimeout(() => URL.revokeObjectURL(u), 8000); ok('Gambar diunduh', 'Resolusi ' + r.a.dpiPakai + ' dpi, siap cetak.');
   } finally { setBtn(btn, false); }
 }
+// ── Unduh satuan (satu foto, kualitas HD sesuai pilihan dpi) ──
+function blobGambar(cv, fmt, dpi) {
+  return new Promise((res) => cv.toBlob(async (b) => res(b ? (fmt === 'jpg' ? b : await pngDenganDpi(b, dpi)) : null), fmt === 'jpg' ? 'image/jpeg' : 'image/png', 0.96));
+}
+function simpanBerkas(blob, nama) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 8000); }
+async function unduhSatuan(semua) {
+  if (!PF.fotos.length) return; const btn = $(semua ? 'pfUnduhSemua' : 'pfUnduh1'); setBtn(btn, true, 'Memproses…'); await new Promise((r) => setTimeout(r, 30));
+  try {
+    const c = cmAktif(), fmt = PF.format === 'jpg' ? 'jpg' : 'png'; let dpi = Math.max(300, PF.dpi);
+    while (mmPx(c[0] * 10, dpi) * mmPx(c[1] * 10, dpi) > 42e6 && dpi > 150) dpi -= 50;
+    const daftar = semua ? PF.fotos.map((f, i) => ({ f, i })) : [{ f: FT(), i: PF.fi }]; let n = 0;
+    for (const d of daftar) {
+      const cv = document.createElement('canvas'); gambarFotoKe(cv, mmPx(c[0] * 10, dpi), mmPx(c[1] * 10, dpi), true, d.f);
+      const b = await blobGambar(cv, fmt, dpi); if (!b) continue;
+      simpanBerkas(b, 'pas-foto-' + c[0] + 'x' + c[1] + '-foto' + (d.i + 1) + '-' + dpi + 'dpi.' + fmt); n++; if (semua) await new Promise((r) => setTimeout(r, 500));
+    }
+    if (n) ok(n > 1 ? n + ' foto diunduh' : 'Foto diunduh', c[0] + '×' + c[1] + ' cm · ' + dpi + ' dpi · ' + fmt.toUpperCase()); else gagal('Gagal membuat gambar', 'Turunkan kualitas.');
+  } finally { setBtn(btn, false); }
+}
 async function cetakLembar() {
   if (!PF.fotos.length) return; const btn = $('pfCetak'); setBtn(btn, true, 'Memproses…'); await new Promise((r) => setTimeout(r, 30));
   try {
     const r = await buatBlobLembar(); if (!r) { gagal('Gagal membuat gambar', 'Turunkan kualitas.'); return; } const W = r.a.W, H = r.a.H, u = URL.createObjectURL(r.blob); let f = $('printFrame'); if (f) f.remove();
     f = document.createElement('iframe'); f.id = 'printFrame'; f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'; document.body.appendChild(f);
-    const d = f.contentWindow.document; d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><style>@page{size:' + W + 'mm ' + H + 'mm;margin:0}html,body{margin:0;padding:0}img{display:block;width:' + W + 'mm;height:' + H + 'mm}</style></head><body><img id="g"></body></html>'); d.close();
+    const d = f.contentWindow.document; d.open(); d.write('<!doctype html><html><head><meta charset="utf-8"><style>@page{size:' + W + 'mm ' + H + 'mm;margin:0}html,body{margin:0;padding:0}img{position:absolute;left:0;top:0;display:block;width:' + W + 'mm;height:' + H + 'mm}</style></head><body><img id="g"></body></html>'); d.close();
     const im = d.getElementById('g'); im.onload = () => setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Cetak tidak tersedia', 'Gunakan Unduh PNG lalu cetak dari file tersebut.', 'warn'); } setTimeout(() => URL.revokeObjectURL(u), 60000); }, 100);
     im.src = u;
   } finally { setBtn(btn, false); }
@@ -1924,17 +1820,6 @@ function ikatPasFoto() {
   });
   $('pfWarna').addEventListener('input', (e) => setWarna(e.target.value));
   $('pfGantiRow').addEventListener('click', () => { const f = FT(); if (!f) return; f.ganti = !f.ganti; hitungLatar(f); sinkronUi(); gambarPf(); });
-  // Pakaian
-  $('pfBusana').addEventListener('click', (e) => { const b = e.target.closest('button[data-b]'), f = FT(); if (!b || !f) return; f.bus = b.dataset.b; const d = PF_BUSANA[f.bus]; if (d) { f.busWarna = d.c; f.busDasiW = d.tie; f.dasi = d.dasi; f.busDy = 0; f.busS = 100; } sinkronUi(); gambarPf(); });
-  $('pfTplUnggah').addEventListener('click', () => { if (!FT()) { gagal('Belum ada foto', 'Tambahkan foto pelanggan lebih dulu.'); return; } $('pfTplFile').click(); });
-  $('pfTplFile').addEventListener('change', async (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; for (const x of fs) await tambahTplDariFile(x); });
-  $('pfTplList').addEventListener('click', (e) => { const d = e.target.closest('[data-deltpl]'), f = FT(); if (d) { const id = d.dataset.deltpl, i = PF_TPL.findIndex((t) => t.id === id); if (i >= 0) PF_TPL.splice(i, 1); PF.fotos.forEach((x) => { if (x.bus === 'tpl:' + id) x.bus = 'asli'; }); simpanTpl(); sinkronUi(); gambarPf(); return; } const b = e.target.closest('button[data-tpl]'); if (b && f) { f.bus = 'tpl:' + b.dataset.tpl; f.busDy = 0; f.busS = 100; sinkronUi(); gambarPf(); } });
-  muatTplTersimpan();
-  $('pfWarnaBusana').addEventListener('input', (e) => { const f = FT(); if (f) { f.busWarna = e.target.value; gambarPf(); } });
-  $('pfWarnaDasi').addEventListener('input', (e) => { const f = FT(); if (f) { f.busDasiW = e.target.value; gambarPf(); } });
-  $('pfDasiRow').addEventListener('click', () => { const f = FT(); if (f) { f.dasi = !f.dasi; sinkronUi(); gambarPf(); } });
-  $('pfBusDy').addEventListener('input', (e) => { const f = FT(); if (f) { f.busDy = Number(e.target.value); gambarPf(); } });
-  $('pfBusS').addEventListener('input', (e) => { const f = FT(); if (f) { f.busS = Number(e.target.value); gambarPf(); } });
   const tunda = debounce(() => { const f = FT(); if (f) { hitungLatar(f, true); gambarPf(); } }, 220);
   $('pfTol').addEventListener('input', (e) => { const f = FT(); if (!f) return; f.tol = Number(e.target.value); $('pfTolN').textContent = f.tol; tunda(); });
   $('pfTepi').addEventListener('input', (e) => { const f = FT(); if (!f) return; f.tepi = Number(e.target.value); tunda(); });
@@ -1949,7 +1834,8 @@ function ikatPasFoto() {
   $('pfTajam').addEventListener('input', (e) => { PF.tajam = Number(e.target.value); gambarPf(); }); $('pfDpi').addEventListener('change', (e) => { PF.dpi = Number(e.target.value); });
   $('pfKertas').addEventListener('change', (e) => { PF.kertas = e.target.value; gambarPf(); });
   $('pfGarisRow').addEventListener('click', () => { $('pfGaris').classList.toggle('on'); PF.garis = $('pfGaris').classList.contains('on'); gambarPf(); });
-  $('pfUnduh').addEventListener('click', unduhLembar); $('pfCetak').addEventListener('click', cetakLembar); $('pfKasir').addEventListener('click', pfKeKasir);
+  $('pfUnduh').addEventListener('click', unduhLembar); $('pfUnduh1').addEventListener('click', () => unduhSatuan(false)); $('pfUnduhSemua').addEventListener('click', () => unduhSatuan(true));
+  $('pfMargin').addEventListener('change', (e) => { PF.margin = Number(e.target.value) || 0; gambarPf(); }); $('pfFormat').addEventListener('change', (e) => { PF.format = e.target.value; }); $('pfCetak').addEventListener('click', cetakLembar); $('pfKasir').addEventListener('click', pfKeKasir);
   // Kuas manual
   const mode = (m) => { PF.mode = PF.mode === m ? null : m; sinkronUi(); gambarPf(); };
   $('pfModeHapus').addEventListener('click', () => mode('h')); $('pfModePulih').addEventListener('click', () => mode('p'));
@@ -2044,6 +1930,8 @@ function ikat() {
     if (ev.target.closest('.stepper')) return;
     const b = ev.target.closest('.svc,.svr'); if (b) tambahKeranjang(b.dataset.id);
   });
+  $('siQty').addEventListener('input', sisaSetelah);
+  $('siCepat').addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (!b) return; $('siQty').value = (num(String($('siQty').value).replace(',', '.')) || 0) + Number(b.dataset.q); sisaSetelah(); });
   $('lyFotoPilih').addEventListener('click', () => $('lyFotoFile').click());
   $('lyFotoFile').addEventListener('change', async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; try { const k = await kecilkanFoto(f, 640); FOTO_LY = { baru: k, hapus: false }; tampilFotoLy(k.url); } catch (x) { $('lyErr').textContent = x.message; } });
   $('lyFotoHapus').addEventListener('click', () => { FOTO_LY = { baru: null, hapus: true }; tampilFotoLy(null); });
