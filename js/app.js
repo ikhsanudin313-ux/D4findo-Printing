@@ -36,7 +36,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 const lsDel = (k) => { try { localStorage.removeItem(k); } catch (e) { } };
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
-const KAT_IKON = { 'Fotokopi & Print': 'printer', 'Cetak Foto': 'image', 'Cetak Undangan': 'mail', 'Laminating': 'layers', 'Jasa Ketik': 'edit', 'Jilid & Finishing': 'book', 'Banner & Spanduk': 'file', 'Lainnya': 'tag' };
+const KAT_IKON = { 'Fotokopi & Print': 'printer', 'Cetak Foto': 'image', 'Cetak Undangan': 'mail', 'Laminating': 'layers', 'Jasa Ketik': 'edit', 'Jilid & Finishing': 'book', 'Banner & Spanduk': 'file', 'Barang & ATK': 'box', 'Lainnya': 'tag' };
 const METODE = ['Tunai', 'Transfer', 'QRIS'];
 const METODE_IKON = { Tunai: 'banknote', Transfer: 'bank', QRIS: 'qr' };
 const STATUS_BAYAR = ['Lunas', 'DP', 'Belum Lunas'];
@@ -434,7 +434,7 @@ function renderChipsKasir() {
   const kat = kategoriAda(); if (kat.indexOf(S.kat) < 0 && S.kat !== 'Semua') S.kat = 'Semua';
   $('kChips').innerHTML = ['Semua'].concat(kat).map((k) => '<button class="chip' + (k === S.kat ? ' on' : '') + '" data-kat="' + esc(k) + '">' + esc(k) + '</button>').join('');
 }
-const KAT_WARNA = { 'Fotokopi & Print': ['#6366f1', '#3b82f6'], 'Cetak Foto': ['#ec4899', '#f43f5e'], 'Cetak Undangan': ['#f59e0b', '#f97316'], 'Laminating': ['#14b8a6', '#06b6d4'], 'Jasa Ketik': ['#0ea5e9', '#6366f1'], 'Jilid & Finishing': ['#8b5cf6', '#d946ef'], 'Banner & Spanduk': ['#f97316', '#ef4444'], 'Lainnya': ['#64748b', '#475569'] };
+const KAT_WARNA = { 'Fotokopi & Print': ['#6366f1', '#3b82f6'], 'Cetak Foto': ['#ec4899', '#f43f5e'], 'Cetak Undangan': ['#f59e0b', '#f97316'], 'Laminating': ['#14b8a6', '#06b6d4'], 'Jasa Ketik': ['#0ea5e9', '#6366f1'], 'Jilid & Finishing': ['#8b5cf6', '#d946ef'], 'Banner & Spanduk': ['#f97316', '#ef4444'], 'Barang & ATK': ['#10b981', '#059669'], 'Lainnya': ['#64748b', '#475569'] };
 const IMG = { mem: {}, antri: [], jalan: 0 };
 function gambarCache(gid) { if (IMG.mem[gid]) return IMG.mem[gid]; const c = lsGet('d4_img_' + gid, null); if (c) IMG.mem[gid] = c; return c; }
 function muatGambar(gid) {
@@ -1029,6 +1029,7 @@ RENDER.laporan = function () {
     $('lKasir').innerHTML = '<option value="">Semua kasir</option>' + Object.keys(S.namaKasir).map((u) => '<option value="' + esc(u) + '">' + esc(S.namaKasir[u]) + '</option>').join('');
   }
   qsa('#lTabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.lTab));
+  if (ADMIN()) muatRekap();
   const d = $('lDari').value, s = $('lSampai').value, kat = $('lKat').value, mt = $('lMetode').value, ks = $('lKasir').value;
   $('lMuat').hidden = !(d && d < S.sejak);
   const katDari = {}; S.layanan.forEach((l) => { katDari[l.ID_Layanan] = l.Kategori || 'Lainnya'; });
@@ -1157,6 +1158,29 @@ async function simpanPengaturan() {
   catch (e) { gagal('Tidak terkirim', 'Periksa koneksi.'); } finally { setBtn(btn, false); }
 }
 
+// ── Pencatatan laba rugi harian (sheet Laporan_Harian) ──
+const REKAP = { st: null, muat: false };
+function tampilRekap() {
+  const st = REKAP.st; if (!ADMIN()) { $('lRekap').hidden = true; return; }
+  $('lRekap').hidden = false;
+  $('lRekapInfo').textContent = !st ? 'Memeriksa status…' : (st.aktif ? 'Aktif — dicatat otomatis tiap jam ke sheet "Laporan_Harian".' : 'Belum aktif. Aktifkan agar laba rugi tercatat otomatis setiap hari.') + (st.jumlahHari ? ' · ' + st.jumlahHari + ' hari tercatat' : '') + (st.terakhir ? ' · terakhir ' + String(st.terakhir).slice(0, 16) : '');
+  $('lRekapPasang').textContent = st && st.aktif ? 'Matikan otomatis' : 'Aktifkan otomatis';
+}
+async function muatRekap() {
+  if (REKAP.muat || !ADMIN()) { tampilRekap(); return; } REKAP.muat = true;
+  try { const r = await rpc('apiRekapStatus', S.token); if (r.success) REKAP.st = r.data; } catch (e) { console.error(e); } finally { REKAP.muat = false; tampilRekap(); }
+}
+async function pasangRekap() {
+  const btn = $('lRekapPasang'), aktif = !(REKAP.st && REKAP.st.aktif); setBtn(btn, true, 'Memproses…');
+  try { const r = await rpc('apiRekapPasang', S.token, aktif); if (!r.success) { gagal('Gagal', r.message); return; } REKAP.st = r.data; ok(aktif ? 'Pencatatan harian aktif' : 'Pencatatan harian dimatikan', r.message); }
+  catch (e) { gagal('Tidak dapat terhubung', pesanGalat(e)); } finally { setBtn(btn, false); tampilRekap(); }
+}
+async function catatRekap() {
+  const d = $('lDari').value, s = $('lSampai').value, btn = $('lRekapCatat'); if (!d || !s) return; setBtn(btn, true, 'Mencatat…');
+  try { const r = await rpc('apiRekapHarian', S.token, d, s); if (!r.success) { gagal('Gagal', r.message); return; } REKAP.st = r.data.status; ok('Tercatat', r.message); }
+  catch (e) { gagal('Tidak dapat terhubung', pesanGalat(e)); } finally { setBtn(btn, false); tampilRekap(); }
+}
+
 /* ───────────── LABA / MODAL (helper dipakai Dashboard & Laporan) ───────────── */
 const stokAktif = () => S.stok.barang.length > 0;
 const BIAYA_BAHAN = ['Kertas', 'Tinta/Toner'];
@@ -1194,7 +1218,7 @@ RENDER.stok = function () {
   const nilai = B.reduce((a, b) => a + Math.max(0, b.Stok) * b.Harga_Beli, 0);
   const L = S.layanan.filter((l) => l.Status_Aktif === 'Aktif' && l.Harga > 0), mg = L.length ? L.reduce((a, l) => a + (l.Harga - num(l.Modal)) / l.Harga, 0) / L.length : 0;
   $('sKpi').innerHTML = kartuKpi('Nilai stok', rp(nilai), 'wallet', 'g', 'Harga beli × sisa stok') + kartuKpi('Jenis barang', B.length, 'box') +
-    kartuKpi('Perlu restok', tipis.length, 'alert', tipis.length ? 'r' : 'g', tipis.length ? 'Menipis atau habis' : 'Semua stok aman') + kartuKpi('Rata-rata margin', Math.round(mg * 100) + '%', 'up', 'g', 'Layanan aktif');
+    kartuKpi('Layanan belum terhubung stok', S.layanan.filter((l) => l.Status_Aktif === 'Aktif' && !S.stok.resep.some((r) => r.ID_Layanan === l.ID_Layanan)).length, 'layers', 'a', 'Tab Modal → Atur modal agar stok berkurang saat terjual') + kartuKpi('Perlu restok', tipis.length, 'alert', tipis.length ? 'r' : 'g', tipis.length ? 'Menipis atau habis' : 'Semua stok aman') + kartuKpi('Rata-rata margin', Math.round(mg * 100) + '%', 'up', 'g', 'Layanan aktif');
   qsa('#sTabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.sTab));
   $('sPanelBarang').hidden = S.sTab !== 'barang'; $('sPanelModal').hidden = S.sTab !== 'modal'; $('sPanelMutasi').hidden = S.sTab !== 'mutasi';
   // Stok barang
@@ -1203,7 +1227,7 @@ RENDER.stok = function () {
     .sort((a, b) => ({ out: 0, low: 1, ok: 2 }[statusStok(a)] - { out: 0, low: 1, ok: 2 }[statusStok(b)]) || a.Nama_Barang.localeCompare(b.Nama_Barang));
   $('sBody').innerHTML = daftar.map((b) => {
     const st = statusStok(b), ref = b.Stok_Min > 0 ? b.Stok_Min * 3 : Math.max(b.Stok, 1), pct = Math.max(3, Math.min(100, Math.round(Math.max(0, b.Stok) / ref * 100)));
-    return '<tr><td data-l="Barang"><div class="cell-main">' + esc(b.Nama_Barang) + '</div><div class="cell-sub">' + (b.Status_Aktif !== 'Aktif' ? bd('Nonaktif', '', true) : st === 'out' ? bd('Habis', 'red', true) : st === 'low' ? bd('Menipis', 'amber', true) : bd('Aman', 'green', true)) + '</div></td>' +
+    return '<tr><td data-l="Barang"><div class="cell-main">' + esc(b.Nama_Barang) + '</div><div class="cell-sub">' + (S.layanan.some((x) => x.ID_Layanan === 'JUAL-' + b.ID_Barang && x.Status_Aktif === 'Aktif') ? bd('Dijual di kasir', 'indigo', true) + ' ' : '') + (b.Status_Aktif !== 'Aktif' ? bd('Nonaktif', '', true) : st === 'out' ? bd('Habis', 'red', true) : st === 'low' ? bd('Menipis', 'amber', true) : bd('Aman', 'green', true)) + '</div></td>' +
       '<td data-l="Kategori">' + bd(b.Kategori || '—', 'indigo') + '</td>' +
       '<td class="r" data-l="Stok"><div class="stok-bar ' + st + '"><div class="trk"><i style="width:' + pct + '%"></i></div><b class="' + (st === 'out' ? 'money-neg' : '') + '">' + fmtQty(b.Stok) + '</b> <span class="muted small">' + esc(b.Satuan) + '</span></div></td>' +
       '<td class="r" data-l="Batas min.">' + fmtQty(b.Stok_Min) + '</td><td class="r" data-l="Harga beli">' + rpd(b.Harga_Beli) + '</td><td class="r" data-l="Nilai stok"><b>' + rp(Math.max(0, b.Stok) * b.Harga_Beli) + '</b></td>' +
@@ -1211,12 +1235,12 @@ RENDER.stok = function () {
   }).join('');
   $('sEmpty').innerHTML = daftar.length ? '' : kosong('box', B.length ? 'Barang tidak ditemukan' : 'Belum ada barang', B.length ? 'Ubah kata kunci atau filter.' : 'Klik Tambah Barang untuk mencatat kertas, tinta, plastik laminating, dll.');
   // Modal & margin
-  const bm = barangMap(), bahan = {};
+  const bm = barangMap(), bahan = {}, punyaResep = {}; S.stok.resep.forEach((r) => { punyaResep[r.ID_Layanan] = 1; });
   S.stok.resep.forEach((r) => { bahan[r.ID_Layanan] = (bahan[r.ID_Layanan] || 0) + r.Qty * ((bm[r.ID_Barang] || {}).Harga_Beli || 0); });
   const LL = S.layanan.slice().sort((a, b) => (a.Kategori || '').localeCompare(b.Kategori || '') || a.Nama_Layanan.localeCompare(b.Nama_Layanan));
   $('mBody').innerHTML = LL.map((l) => {
     const mb = bahan[l.ID_Layanan] || 0, lain = num(l.Modal_Lain), total = num(l.Modal), laba = l.Harga - total, m = l.Harga > 0 ? laba / l.Harga : 0, kls = !total ? 'mid' : m >= 0.4 ? 'hi' : m >= 0.2 ? 'mid' : 'lo';
-    return '<tr><td data-l="Layanan"><div class="cell-main">' + esc(l.Nama_Layanan) + '</div><div class="cell-sub">' + esc(l.Kategori) + ' · per ' + esc(l.Satuan) + (l.Status_Aktif !== 'Aktif' ? ' · nonaktif' : '') + '</div></td>' +
+    return '<tr><td data-l="Layanan"><div class="cell-main">' + esc(l.Nama_Layanan) + '</div><div class="cell-sub">' + esc(l.Kategori) + ' · per ' + esc(l.Satuan) + (l.Status_Aktif !== 'Aktif' ? ' · nonaktif' : '') + (l.Status_Aktif === 'Aktif' && !punyaResep[l.ID_Layanan] ? ' ' + bd('Belum terhubung ke stok', 'amber', true) : '') + '</div></td>' +
       '<td class="r" data-l="Harga jual"><b>' + rp(l.Harga) + '</b></td><td class="r" data-l="Modal bahan">' + rpd(mb) + '</td><td class="r" data-l="Modal lain">' + rpd(lain) + '</td><td class="r" data-l="Modal total"><b>' + rpd(total) + '</b></td>' +
       '<td class="r" data-l="Laba / satuan"><b class="' + (laba < 0 ? 'money-neg' : 'money-pos') + '">' + rpd(laba) + '</b></td><td class="r" data-l="Margin"><span class="mg-pill ' + kls + '">' + (total ? Math.round(m * 100) + '%' : 'n/a') + '</span></td>' +
       '<td class="acts-td" data-l=""><button class="btn btn-outline btn-sm" data-act="edit-resep" data-id="' + esc(l.ID_Layanan) + '">' + ic('edit', 'sm') + '<span>Atur modal</span></button> <button class="btn btn-outline btn-sm btn-icon btn-hapus" data-act="hapus-lay" data-id="' + esc(l.ID_Layanan) + '" aria-label="Hapus layanan" title="Hapus">' + ic('trash', 'sm') + '</button></td></tr>';
@@ -1235,18 +1259,21 @@ function bukaBarang(id) {
   $('bgNama').value = b ? b.Nama_Barang : ''; $('bgKat').value = b ? b.Kategori : ''; $('bgSat').value = b ? b.Satuan : 'lembar';
   $('bgKatList').innerHTML = Array.from(new Set(S.stok.barang.map((x) => x.Kategori).filter(Boolean))).map((k) => '<option>' + esc(k) + '</option>').join('');
   $('bgStokBox').hidden = !!b; $('bgStok').value = '0'; $('bgMin').value = b ? b.Stok_Min : 0; $('bgBeli').value = b ? b.Harga_Beli : '';
+  const lj = b ? S.layanan.find((x) => x.ID_Layanan === 'JUAL-' + b.ID_Barang && x.Status_Aktif === 'Aktif') : null;
+  $('bgJual').classList.toggle('on', !!lj); $('bgJualBox').hidden = !lj; $('bgJualHarga').value = lj ? ribu(lj.Harga) : '';
   $('bgAktif').classList.toggle('on', b ? b.Status_Aktif === 'Aktif' : true); $('bgErr').textContent = ''; buka('mBarang');
 }
 async function simpanBarang() {
   const dec = (v) => num(String(v).replace(',', '.'));
-  const o = { ID_Barang: $('bgId').value, Nama_Barang: $('bgNama').value.trim(), Kategori: $('bgKat').value.trim(), Satuan: $('bgSat').value.trim(), Stok: dec($('bgStok').value), Stok_Min: dec($('bgMin').value), Harga_Beli: dec($('bgBeli').value), Status_Aktif: $('bgAktif').classList.contains('on') ? 'Aktif' : 'Nonaktif' };
+  const o = { ID_Barang: $('bgId').value, Nama_Barang: $('bgNama').value.trim(), Kategori: $('bgKat').value.trim(), Satuan: $('bgSat').value.trim(), Stok: dec($('bgStok').value), Stok_Min: dec($('bgMin').value), Harga_Beli: dec($('bgBeli').value), Status_Aktif: $('bgAktif').classList.contains('on') ? 'Aktif' : 'Nonaktif', Jual: $('bgJual').classList.contains('on'), Harga_Jual: num(String($('bgJualHarga').value).replace(/\D/g, '')) };
+  if (o.Jual && !(o.Harga_Jual > 0)) { $('bgErr').textContent = 'Isi harga jual agar barang tampil di kasir.'; return; }
   if (!o.Nama_Barang) { $('bgErr').textContent = 'Nama barang wajib diisi.'; return; }
   if ($('bgBeli').value === '' || !(o.Harga_Beli >= 0)) { $('bgErr').textContent = 'Harga beli per satuan wajib diisi (boleh 0).'; return; }
   const btn = $('bgOk'); setBtn(btn, true, 'Menyimpan…');
   try {
     const r = await rpc('apiBarangSimpan', S.token, o);
     if (!r.success) { $('bgErr').textContent = r.message; return; }
-    tutup('mBarang'); ok('Barang tersimpan', o.Nama_Barang); terapkanHasilStok(r.data);
+    tutup('mBarang'); ok('Barang tersimpan', o.Nama_Barang + (o.Jual ? ' · dijual di kasir Rp ' + ribu(o.Harga_Jual) : '')); terapkanHasilStok(r.data);
   } catch (e) { $('bgErr').textContent = 'Tidak dapat terhubung ke server.'; } finally { setBtn(btn, false); }
 }
 function bukaStokIn(id, jenis) {
@@ -1302,7 +1329,7 @@ async function simpanResep() {
 }
 function ikatStok() {
   $('sTambah').addEventListener('click', () => bukaBarang(''));
-  $('bgOk').addEventListener('click', simpanBarang); $('bgAktifRow').addEventListener('click', () => $('bgAktif').classList.toggle('on'));
+  $('bgOk').addEventListener('click', simpanBarang); $('bgAktifRow').addEventListener('click', () => $('bgAktif').classList.toggle('on')); $('bgJualRow').addEventListener('click', () => { const on = $('bgJual').classList.toggle('on'); $('bgJualBox').hidden = !on; if (on) $('bgJualHarga').focus(); }); pasangUang($('bgJualHarga'));
   $('siOk').addEventListener('click', simpanStokIn); pasangUang($('siTotal'));
   $('sTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { S.sTab = b.dataset.tab; renderView('stok'); } });
   $('sCari').addEventListener('input', debounce(() => renderView('stok'), 120)); $('sFilter').addEventListener('change', () => renderView('stok'));
@@ -1987,6 +2014,7 @@ function ikat() {
   // Dashboard & laporan
   $('dSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-dp]'); if (b) { S.dPeriode = b.dataset.dp; renderView('dashboard'); } });
   $('lTerapkan').addEventListener('click', () => renderView('laporan'));
+  $('lRekapPasang').addEventListener('click', pasangRekap); $('lRekapCatat').addEventListener('click', catatRekap);
   $('lTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { S.lTab = b.dataset.tab; renderView('laporan'); } });
   ['lKat', 'lMetode', 'lKasir', 'lDari', 'lSampai'].forEach((i) => $(i).addEventListener('change', () => renderView('laporan')));
   $('lMuat').addEventListener('click', async () => { const d = $('lDari').value; if (await muatRentang(d, tambahHari(S.sejak, -1), $('lMuat'))) ok('Data periode dimuat'); });

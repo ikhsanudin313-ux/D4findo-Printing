@@ -303,6 +303,7 @@
           <button class="btn btn-primary" id="lTerapkan" style="align-self:flex-end">Terapkan</button>
           <button class="btn btn-outline" id="lMuat" style="align-self:flex-end" hidden>Muat data lebih lama</button>
         </div>
+        <div class="card mb16" id="lRekap" hidden><div class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:220px"><b>Pencatatan laba rugi harian</b><div class="small muted" id="lRekapInfo">Memeriksa status…</div></div><button class="btn btn-outline btn-sm" id="lRekapCatat" type="button">Catat rentang tanggal ini</button><button class="btn btn-primary btn-sm" id="lRekapPasang" type="button">Aktifkan otomatis</button></div></div>
         <div class="tabs" id="lTabs"><button class="on" data-tab="ringkas">Ringkasan</button><button data-tab="layanan">Per Layanan</button><button data-tab="hari">Per Hari</button><button data-tab="labarugi">Laba Rugi</button></div>
         <div class="card mb16"><div class="chart-box"><canvas id="chLaporan"></canvas></div></div>
         <div class="card"><div class="tbl-wrap"><table class="tbl"><thead id="lHead"></thead><tbody id="lBody"></tbody><tfoot id="lFoot"></tfoot></table></div><div id="lEmpty"></div></div>
@@ -569,6 +570,8 @@
       <div class="field" id="bgStokBox"><label for="bgStok">Stok awal</label><input id="bgStok" class="input" type="number" min="0" step="any" value="0"></div>
       <div class="field"><label for="bgMin">Batas stok minimum</label><input id="bgMin" class="input" type="number" min="0" step="any" value="0"></div>
       <div class="field full"><label for="bgBeli">Harga beli per satuan <b>*</b></label><div class="ig"><span class="pre">Rp</span><input id="bgBeli" class="input" inputmode="decimal" placeholder="mis. 80 (1 lembar) — bukan harga per rim"></div><small class="muted">Jika beli 1 rim (500 lembar) Rp 40.000, harga per lembar = Rp 80.</small></div>
+      <div class="field full"><button type="button" class="sw-row" id="bgJualRow"><span class="switch" id="bgJual"></span><span>Jual langsung di kasir (pena, buku, ATK, dll)</span></button><small class="muted">Aktifkan agar barang ini muncul di Kasir. Setiap terjual, stoknya berkurang otomatis dan labanya tercatat.</small></div>
+      <div class="field full" id="bgJualBox" hidden><label for="bgJualHarga">Harga jual per satuan <b>*</b></label><div class="ig"><span class="pre">Rp</span><input id="bgJualHarga" class="input" inputmode="numeric" placeholder="mis. 3.000"></div></div>
       <div class="field full"><button type="button" class="sw-row" id="bgAktifRow"><span class="switch on" id="bgAktif"></span><span>Barang aktif</span></button></div>
     </div>
     <div class="err-msg" id="bgErr"></div>
