@@ -314,6 +314,7 @@
       <section id="v-stok" class="view">
         <div class="page-h">
           <div class="t"><span class="tag"><svg class="ic sm"><use href="#i-box"/></svg>Persediaan &amp; keuntungan</span><h1>Stok, Modal &amp; Keuntungan</h1><p>Stok berkurang otomatis saat ada penjualan sesuai resep bahan. Modal dan laba dihitung dari harga beli.</p></div>
+          <button class="btn btn-outline" id="sKertas" type="button"><svg class="ic"><use href="#i-layers"/></svg><span>Sambungkan kertas otomatis</span></button>
           <button class="btn btn-primary" id="sTambah"><svg class="ic"><use href="#i-plus"/></svg><span>Tambah Barang</span></button>
         </div>
         <div class="kpis" id="sKpi"></div>
@@ -665,7 +666,7 @@
 <!-- Konfirmasi umum -->
 <div class="ov" id="mConfirm"><div class="modal" role="dialog" aria-modal="true" style="max-width:420px">
   <div class="modal-h"><h2 id="cfJudul">Konfirmasi</h2></div>
-  <div class="modal-b"><p id="cfPesan" class="muted"></p></div>
+  <div class="modal-b"><p id="cfPesan" style="white-space:pre-line" class="muted"></p></div>
   <div class="modal-f"><button class="btn btn-outline" id="cfBatal">Batal</button><button class="btn btn-primary" id="cfOk">Ya, lanjutkan</button></div>
 </div></div>
 

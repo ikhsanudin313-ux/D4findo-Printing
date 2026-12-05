@@ -1327,7 +1327,7 @@ async function simpanResep() {
   } catch (e) { $('rsErr').textContent = 'Tidak dapat terhubung ke server.'; } finally { setBtn(btn, false); }
 }
 function ikatStok() {
-  $('sTambah').addEventListener('click', () => bukaBarang(''));
+  $('sTambah').addEventListener('click', () => bukaBarang('')); $('sKertas').addEventListener('click', sambungKertas);
   $('bgOk').addEventListener('click', simpanBarang); $('bgAktifRow').addEventListener('click', () => $('bgAktif').classList.toggle('on')); pasangUang($('bgJualHarga'));
   $('siOk').addEventListener('click', simpanStokIn); pasangUang($('siTotal'));
   $('sTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { S.sTab = b.dataset.tab; renderView('stok'); } });
@@ -1369,6 +1369,21 @@ async function hapusBarang(id, btn) {
   if (!r || !r.success) { gagal('Gagal menghapus', (r && r.message) || 'Server tidak merespons.'); return; }
   try { terapkanHasilStok(r.data); } catch (e) { console.error(e); S.stok.barang = S.stok.barang.filter((x) => x.ID_Barang !== id); try { refreshSemua(); } catch (x) { } }
   ok('Barang dihapus', b.Nama_Barang);
+}
+
+async function sambungKertas() {
+  const btn = $('sKertas'); setBtn(btn, true, 'Memeriksa…');
+  try {
+    const r = await rpc('apiResepOtomatis', S.token, false);
+    if (!r.success) { gagal('Gagal', r.message); return; }
+    const u = r.data.usul;
+    if (!u.length) { ok('Tidak ada yang perlu disambungkan', r.data.lewat.length ? 'Layanan lain belum cocok otomatis: ' + r.data.lewat.join(', ') + '. Atur lewat tab Modal → Atur modal.' : 'Semua layanan sudah terhubung ke stok.'); return; }
+    const teks = u.map((x) => '• ' + x.Layanan + ' → ' + x.Barang).join('\n') + (r.data.lewat.length ? '\n\nBelum cocok otomatis (atur manual): ' + r.data.lewat.join(', ') : '');
+    if (!(await konfirmasi('Sambungkan ' + u.length + ' layanan ke stok kertas?', teks + '\n\nSetiap 1 lembar terjual mengurangi 1 lembar kertas.', 'Sambungkan', false))) return;
+    const r2 = await rpc('apiResepOtomatis', S.token, true);
+    if (!r2.success) { gagal('Gagal', r2.message); return; }
+    ok('Tersambung', r2.message); terapkanHasilStok(r2.data);
+  } catch (e) { gagal('Tidak dapat terhubung', pesanGalat(e)); } finally { setBtn(btn, false); }
 }
 const PF = { fotos: [], fi: 0, tajam: 55, dpi: 300, items: [{ u: '3x4', w: 3, h: 4, n: 0, f: 0 }], aktif: 0, warna: '#D32F2F', kertas: '4R', garis: true, raf: 0, drag: null, mode: null, brush: 30, banding: false, cur: null, margin: 2, format: 'png' };
 const FT = () => PF.fotos[PF.fi] || null;
